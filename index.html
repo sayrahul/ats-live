@@ -78,6 +78,15 @@ html.dark .dsc.no{color:#f9a8d4}
 .offline span{font-weight:500;font-size:12px;opacity:.85}
 html.dark .offline.down{background:#2a0f0f;border-color:#7f1d1d;color:#fca5a5}html.dark .offline.phone{background:var(--soft);border-color:var(--line);color:var(--text)}
 .dot.gone{background:#94a3b8}
+.gatescr{position:fixed;inset:0;z-index:10000;background:#f5f6f8;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.gatescr h2{margin:0;font-size:20px}.gatescr p{margin:0;font-size:14px;color:#5b6779;max-width:300px;line-height:1.5}
+.gatescr .gcard{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 20px;display:flex;flex-direction:column;gap:4px;min-width:230px}
+.gatescr .gcap{font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#64748b}
+.gatescr .gcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:2px}
+.gatescr .gdev{font-size:12.5px;color:#5b6779}
+.gatescr .gst{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#92400e}.gatescr .gst i{width:8px;height:8px;border-radius:50%;background:#f59e0b}
+.gatescr.blocked .gcode{color:#94a3b8}.gatescr.blocked .gst{color:#991b1b}.gatescr.blocked .gst i{background:#dc2626}
+html.dark .gatescr{background:#0b0f14;color:#e2e8f0}html.dark .gatescr .gcard{background:#111827;border-color:#1f2937}
 .lockscr{position:fixed;inset:0;z-index:9999;background:#fff;color:#cbd5e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:12px;letter-spacing:.3px}
 html.dark .lockscr{background:#0b0f14;color:#334155}
 body.locked{overflow:hidden}
@@ -244,7 +253,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.12';
+  var VERSION = 'v3.13';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -313,11 +322,53 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     }
     try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) { cfg = null; }
   }
+  // ---------- this phone's code: only phones approved on the office PC get data ----------
+  var DEV_KEY = 'atsLive.dev';
+  function devId() {
+    var x = '';
+    try { x = localStorage.getItem(DEV_KEY) || ''; } catch (e) { x = ''; }
+    if (!/^[a-z0-9]{12,40}$/.test(x)) {
+      var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a);
+      x = ''; for (var i = 0; i < a.length; i++) x += ('0' + a[i].toString(16)).slice(-2);
+      try { localStorage.setItem(DEV_KEY, x); } catch (e) { /* private mode */ }
+    }
+    return x;
+  }
+  function devName() {
+    var u = navigator.userAgent || '';
+    var os = /iPad/.test(u) ? 'iPad' : /iPhone|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Phone';
+    var br = /EdgA?\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /OPR\/|Opera/.test(u) ? 'Opera' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /CriOS|Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Browser';
+    if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) br += ' app';
+    return os + ' · ' + br;
+  }
+  var gateTimer = null;
+  function showGate(g) {
+    if (!S.locked) lockApp();
+    if (!ui.gate) { ui.gate = el('div', 'gatescr'); ui.gate.setAttribute('role', 'alert'); document.body.appendChild(ui.gate); }
+    var blocked = g.s === 'blocked';
+    ui.gate.className = 'gatescr' + (blocked ? ' blocked' : '');
+    ui.gate.innerHTML = LOGO.replace(/width="32" height="32"/, 'width="64" height="64"') +
+      '<h2>' + (blocked ? 'Access blocked' : 'Waiting for approval') + '</h2>' +
+      '<p>' + (blocked ? 'This phone is not allowed to open ATS Live. Contact the ATS admin if this is a mistake.' : 'This phone is not approved yet. Tell the ATS admin this code. The app opens by itself once approved.') + '</p>' +
+      '<div class="gcard"><span class="gcap">This phone</span><span class="gcode"></span><span class="gdev"></span></div>' +
+      '<div class="gst"><i></i><span>' + (blocked ? 'Blocked by admin' : 'Checking every 15 seconds…') + '</span></div>';
+    ui.gate.querySelector('.gcode').textContent = '#' + (g.c || '----');
+    ui.gate.querySelector('.gdev').textContent = devName();
+    ui.gate.hidden = false;
+    if (!gateTimer) gateTimer = setInterval(function () { if (!document.hidden) load(true); }, 15000);
+  }
+  function hideGate() {
+    if (gateTimer) { clearInterval(gateTimer); gateTimer = null; }
+    if (ui.gate && !ui.gate.hidden) { ui.gate.hidden = true; return true; }
+    return false;
+  }
   function api(params) {
-    var q = 'format=json&v=' + encodeURIComponent(cfg.v) + '&t=' + Date.now();
+    var q = 'format=json&v=' + encodeURIComponent(cfg.v) + '&d=' + devId() + '&dn=' + encodeURIComponent(devName()) + '&t=' + Date.now();
     Object.keys(params || {}).forEach(function (k) { q += '&' + k + '=' + encodeURIComponent(params[k]); });
     return fetch(cfg.u + '?' + q, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) { var e = new Error(j.error || 'error'); e.server = true; throw e; }
+      if (j.dev) { showGate(j.dev); var g = new Error('not approved'); g.gate = true; throw g; }
+      hideGate();
       return j;
     });
   }
@@ -781,6 +832,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       checkKey();
       preloadYesterday();
     }).catch(function (e) {
+      if (e && e.gate) return;
       if (e && e.server && /no access/i.test(e.message)) { localStorage.removeItem(CFG_KEY); cfg = null; showSetup('The link was changed. Open the new link.'); return; }
       S.err = e && e.server ? 'Sheet error' : 'No internet';
       if (!e || !e.server) S.err = 'No internet';
