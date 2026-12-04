@@ -16,13 +16,13 @@
 :root{
   --bg:#f5f6f8;--card:#fff;--text:#0f172a;--muted:#5b6779;--line:#e5e7eb;--soft:#f1f5f9;--on:#0f172a;--onText:#fff;
   --pass:#15803d;--passBg:#dcfce7;--fail:#b91c1c;--failBg:#fee2e2;--hold:#6d28d9;--holdBg:#ede9fe;
-  --pend:#b45309;--pendBg:#fef3c7;--unp:#0369a1;--unpBg:#e0f2fe;--brand:#16a34a;
+  --pend:#b45309;--pendBg:#fef3c7;--done:#1d4ed8;--doneBg:#dbeafe;--unp:#0369a1;--unpBg:#e0f2fe;--brand:#16a34a;
   --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 html.dark{
   --bg:#0b0f14;--card:#141a21;--text:#e5e7eb;--muted:#9aa7b8;--line:#232b35;--soft:#1b222b;--on:#e5e7eb;--onText:#0b0f14;
   --pass:#4ade80;--passBg:rgba(34,197,94,.16);--fail:#f87171;--failBg:rgba(239,68,68,.17);--hold:#a78bfa;--holdBg:rgba(139,92,246,.18);
-  --pend:#fbbf24;--pendBg:rgba(245,158,11,.16);--unp:#38bdf8;--unpBg:rgba(14,165,233,.16);
+  --pend:#fbbf24;--pendBg:rgba(245,158,11,.16);--done:#60a5fa;--doneBg:rgba(59,130,246,.18);--unp:#38bdf8;--unpBg:rgba(14,165,233,.16);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -78,6 +78,7 @@ html.dark .dsc.no{color:#f9a8d4}
 .offline span{font-weight:500;font-size:12px;opacity:.85}
 html.dark .offline.down{background:#2a0f0f;border-color:#7f1d1d;color:#fca5a5}html.dark .offline.phone{background:var(--soft);border-color:var(--line);color:var(--text)}
 .dot.gone{background:#94a3b8}
+.sum .tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.sum .tile span{font-size:10.5px}
 .gatescr{position:fixed;inset:0;z-index:10000;background:#f5f6f8;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 .gatescr h2{margin:0;font-size:20px}.gatescr p{margin:0;font-size:14px;color:#5b6779;max-width:300px;line-height:1.5}
 .gatescr .gcard{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 20px;display:flex;flex-direction:column;gap:4px;min-width:230px}
@@ -94,12 +95,12 @@ body.locked{overflow:hidden}
 .big{display:flex;align-items:baseline;gap:8px}
 .big b{font-size:34px;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
 .big span{font-size:13px;color:var(--muted)}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .tile{border:1.5px solid transparent;border-radius:12px;padding:9px 4px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tile b{font-size:20px;font-variant-numeric:tabular-nums}
 .tile span{font-size:11.5px;font-weight:600;color:var(--muted)}
 .tile.on{border-color:currentColor}
-.t-PASS{background:var(--passBg);color:var(--pass)}.t-FAIL{background:var(--failBg);color:var(--fail)}.t-HOLD{background:var(--holdBg);color:var(--hold)}.t-PEND{background:var(--pendBg);color:var(--pend)}
+.t-PASS{background:var(--passBg);color:var(--pass)}.t-FAIL{background:var(--failBg);color:var(--fail)}.t-HOLD{background:var(--holdBg);color:var(--hold)}.t-PEND{background:var(--pendBg);color:var(--pend)}.t-DONE{background:var(--doneBg);color:var(--done)}
 .unpl{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:transparent;font-size:13px;text-align:left}
 .unpl.on{border-color:var(--unp);background:var(--unpBg)}
 .unpl i{width:8px;height:8px;border-radius:50%;background:var(--unp)}
@@ -125,7 +126,7 @@ body.locked{overflow:hidden}
 .row .chev{color:var(--muted);font-size:16px}
 .pill{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;flex:none}
 .p-PASS{color:var(--pass);background:var(--passBg)}.p-FAIL{color:var(--fail);background:var(--failBg)}.p-HOLD,.p-ISSUE{color:var(--hold);background:var(--holdBg)}
-.p-PENDING,.p-DONE{color:var(--pend);background:var(--pendBg)}.p-UNP{color:var(--unp);background:var(--unpBg)}
+.p-PENDING{color:var(--pend);background:var(--pendBg)}.p-DONE{color:var(--done);background:var(--doneBg)}.p-UNP{color:var(--unp);background:var(--unpBg)}
 .empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:14px}
 .sk{height:52px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,var(--soft) 25%,var(--card) 50%,var(--soft) 75%);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
@@ -253,7 +254,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.13';
+  var VERSION = 'v3.14';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -288,10 +289,10 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   function dur(a, b) { if (!a || !b || b < a) return '—'; var m = Math.round((b - a) / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   var toastT = null;
   function toast(m, ms) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, ms || 1800); }
-  var KL = { PASS: 'PASS', FAIL: 'FAIL', HOLD: 'HOLD', ISSUE: 'HOLD', PENDING: 'Pending', DONE: 'Pending', UNP: 'Unprocessed' };
+  var KL = { PASS: 'PASS', FAIL: 'FAIL', HOLD: 'HOLD', ISSUE: 'HOLD', PENDING: 'Pending', DONE: 'DONE', UNP: 'Unprocessed' };
   function label(r) { return r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : KL[r.kind] || 'Pending'; }
   var STAGE = { ready: 'At Data Ready', pushed: 'Pushed · waiting for Raw', raw: 'At Push Raw', rawpushed: 'Raw pushed · waiting for Test', test: 'At Push Test', done: 'Test data pushed' };
-  function isPend(r) { return r.kind === 'PENDING' || r.kind === 'DONE'; }
+  function isPend(r) { return r.kind === 'PENDING'; }   // DONE = Test Data pushed (not in progress any more)
 
   // ---------- preferences: theme + text size ----------
   function loadPrefs() { try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) { /* default */ } applyPrefs(); }
@@ -417,7 +418,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var sum = el('div', 'sum');
     var big = el('div', 'big'); ui.total = el('b', null, '–'); ui.totalLbl = el('span', null, 'vehicles today'); big.appendChild(ui.total); big.appendChild(ui.totalLbl); sum.appendChild(big);
     var tiles = el('div', 'tiles'); ui.tiles = {};
-    [['PASS', 'PASS'], ['FAIL', 'FAIL'], ['HOLD', 'HOLD'], ['PEND', 'Pending']].forEach(function (x) {
+    [['PASS', 'PASS'], ['FAIL', 'FAIL'], ['DONE', 'DONE'], ['HOLD', 'HOLD'], ['PEND', 'Pending']].forEach(function (x) {
       var b = el('button', 'tile t-' + x[0]); var n = el('b', null, '0'); b.appendChild(n); b.appendChild(el('span', null, x[1]));
       b.onclick = function () { setFilter(x[0]); }; tiles.appendChild(b); ui.tiles[x[0]] = { b: b, n: n };
     });
@@ -675,14 +676,21 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     inp.onchange = function () { if (inp.value && inp.value <= S.today) goDay(inp.value); };
     cal.appendChild(inp); ui.days.appendChild(cal);
   }
-  function counts() { return (S.data && S.data.day && S.data.day.counts) || { total: 0, pass: 0, fail: 0, hold: 0, pending: 0, unp: 0 }; }
+  function counts() {
+    var d = S.data && S.data.day, c = Object.assign({ total: 0, pass: 0, fail: 0, hold: 0, pending: 0, done: 0, unp: 0 }, (d && d.counts) || {});
+    if (d && d.rows) {   // DONE has its own count (Test Data pushed, AFMS not yet)
+      c.done = d.rows.filter(function (r) { return r.kind === 'DONE'; }).length;
+      c.pending = d.rows.filter(function (r) { return r.kind === 'PENDING'; }).length;
+    }
+    return c;
+  }
   function renderHome() {
     if (!ui.tiles) return;
     renderBookings(); renderAfms();
     var c = counts(), d = S.data && S.data.day;
     ui.total.textContent = d ? c.total : '–';
     ui.totalLbl.textContent = S.cur === S.today ? 'vehicles today' : 'vehicles · ' + dmy(S.cur || S.today);
-    var val = { PASS: c.pass, FAIL: c.fail, HOLD: c.hold, PEND: c.pending };
+    var val = { PASS: c.pass, FAIL: c.fail, DONE: c.done, HOLD: c.hold, PEND: c.pending };
     Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].n.textContent = val[k]; ui.tiles[k].b.classList.toggle('on', S.filter === k); });
     ui.unp.hidden = false;
     ui.unp.querySelector('b').textContent = c.unp + ' Unprocessed';
@@ -701,8 +709,8 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     // list
     var f = S.filter, vis;
     if (f === 'UNP') vis = unp.map(function (u) { return { n: '–', veh: u.veh, kind: 'UNP', st: '', sub: (u.why || 'UnProcessed') + ' · ' + (u.sent ? 'Sent to Backend' : 'Booking Summary'), unp: true }; });
-    else vis = rows.filter(function (r) { return f === 'all' || (f === 'PASS' && r.kind === 'PASS') || (f === 'FAIL' && r.kind === 'FAIL') || (f === 'HOLD' && (r.kind === 'HOLD' || r.kind === 'ISSUE')) || (f === 'PEND' && isPend(r)); });
-    var names = { all: 'All vehicles · ' + (d ? c.total : ''), PASS: 'PASS · ' + c.pass, FAIL: 'FAIL · ' + c.fail, HOLD: 'HOLD / Issue · ' + c.hold, PEND: 'Pending · ' + c.pending, UNP: 'Unprocessed · ' + c.unp + ' (not in Total)' };
+    else vis = rows.filter(function (r) { return f === 'all' || (f === 'PASS' && r.kind === 'PASS') || (f === 'FAIL' && r.kind === 'FAIL') || (f === 'HOLD' && (r.kind === 'HOLD' || r.kind === 'ISSUE')) || (f === 'PEND' && isPend(r)) || (f === 'DONE' && r.kind === 'DONE'); });
+    var names = { all: 'All vehicles · ' + (d ? c.total : ''), PASS: 'PASS · ' + c.pass, FAIL: 'FAIL · ' + c.fail, HOLD: 'HOLD / Issue · ' + c.hold, PEND: 'Pending · ' + c.pending, DONE: 'DONE (AFMS pending) · ' + c.done, UNP: 'Unprocessed · ' + c.unp + ' (not in Total)' };
     ui.listSec.textContent = names[f];
     if (!d) return;
     var seen = new Set(), prev = null;
@@ -1021,14 +1029,15 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   // day report, same numbers as the notepad
   function reportText() {
     var d = S.data && S.data.day; if (!d) return '';
-    var rows = d.rows, c = d.counts, st = (S.data.station || 'ATS Live');
-    var line = function (r) { return r.n + '. ' + r.veh + ' – ' + (r.kind === 'PENDING' || r.kind === 'DONE' ? 'Pending' : r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : r.kind); };
+    var rows = d.rows, c = counts(), st = (S.data.station || 'ATS Live');
+    var line = function (r) { return r.n + '. ' + r.veh + ' – ' + (r.kind === 'PENDING' ? 'Pending' : r.kind === 'DONE' ? 'DONE' : r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : r.kind); };
     // PASS list: an empty line where a serial number is missing (that vehicle is in FAIL / HOLD above)
     var gapped = function (list) { var out = [], prev = 0; list.forEach(function (r) { if (prev && r.n > prev + 1) out.push(''); out.push(line(r)); prev = r.n; }); return out; };
     var sec = function (t, list) { return list.length ? ['', '*' + t + ' (' + list.length + ')*'].concat(t === 'PASS' ? gapped(list) : list.map(line)) : []; };
-    var out = ['*' + st + ' – Day Report*', 'Date: ' + dmy(d.date), '*Total ' + c.total + '* · PASS ' + c.pass + ' · FAIL ' + c.fail + ' · HOLD ' + c.hold];
+    var out = ['*' + st + ' – Day Report*', 'Date: ' + dmy(d.date), '*Total ' + c.total + '* · PASS ' + c.pass + ' · FAIL ' + c.fail + (c.done ? ' · DONE ' + c.done : '') + ' · HOLD ' + c.hold];
     out = out.concat(sec('FAIL', rows.filter(function (r) { return r.kind === 'FAIL'; })),
       sec('PASS', rows.filter(function (r) { return r.kind === 'PASS'; })),
+      sec('DONE', rows.filter(function (r) { return r.kind === 'DONE'; })),
       sec('HOLD / Issue', rows.filter(function (r) { return r.kind === 'HOLD' || r.kind === 'ISSUE'; })),
       sec('PENDING', rows.filter(isPend)));
     return out.join('\n');
