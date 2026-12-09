@@ -79,6 +79,18 @@ html.dark .dsc.no{color:#f9a8d4}
 html.dark .offline.down{background:#2a0f0f;border-color:#7f1d1d;color:#fca5a5}html.dark .offline.phone{background:var(--soft);border-color:var(--line);color:var(--text)}
 .dot.gone{background:#94a3b8}
 .sum .tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.sum .tile span{font-size:10.5px}
+.row.plain{cursor:default}.row.plain:active{transform:none}
+.row.plain .v small,.row.plain .chev,.row.plain .dsc{display:none!important}
+.sortbar{display:flex;justify-content:flex-end;margin:10px 16px 8px}
+.sortbtn{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);display:flex;align-items:center;gap:6px;font:600 13px/1 inherit;cursor:pointer}
+.sortbtn svg{width:15px;height:15px}
+.sheetbg{position:fixed;inset:0;z-index:900;background:rgba(15,23,42,.35)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:901;background:var(--card);border-radius:20px 20px 0 0;padding:12px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-width:640px;margin:0 auto}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);align-self:center}
+.sheet b{font-size:16px}
+.sheet button{height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:space-between;font:600 15px/1 inherit;cursor:pointer}
+.sheet button.on{border-color:#ea580c;background:#fff7ed}
+html.dark .sheet button.on{background:rgba(234,88,12,.15)}
 .gatescr{position:fixed;inset:0;z-index:10000;background:#f5f6f8;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 .gatescr h2{margin:0;font-size:20px}.gatescr p{margin:0;font-size:14px;color:#5b6779;max-width:300px;line-height:1.5}
 .gatescr .gcard{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 20px;display:flex;flex-direction:column;gap:4px;min-width:230px}
@@ -254,7 +266,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.14';
+  var VERSION = 'v3.15';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -394,7 +406,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var ttl = el('div', 'ttl'); ui.title = el('b', null, 'ATS Live'); ttl.appendChild(ui.title);
     var lv = el('div', 'live'); ui.dot = el('span', 'dot'); ui.stat = el('span', null, 'Connecting…'); lv.appendChild(ui.dot); lv.appendChild(ui.stat); ttl.appendChild(lv);
     bar.appendChild(ttl);
-    [['search', 'Search all days', openSearch], ['share', 'Share day report', openShare], ['set', 'Settings', openSettings]].forEach(function (x) {
+    [['search', 'Search all days', openSearch], ['set', 'Settings', openSettings]].forEach(function (x) {
       var b = el('button', 'ib'); b.innerHTML = IC[x[0]]; b.setAttribute('aria-label', x[1]); b.onclick = x[2]; bar.appendChild(b);
     });
     top.appendChild(bar);
@@ -408,7 +420,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     app.appendChild(top);
     ui.ptr = el('div', 'ptr'); ui.ptr.innerHTML = '<span class="sp"></span><span>Pull to refresh</span>'; app.appendChild(ui.ptr);
     ui.nudge = el('div', 'nudge'); ui.nudge.hidden = true;
-    ui.nudge.appendChild(el('span', null, 'Get a notification when a vehicle is PASS or FAIL'));
+    ui.nudge.appendChild(el('span', null, 'Get a notification when a vehicle is DONE'));
     var go = el('button', 'go', 'Turn on'); go.onclick = function () { toggleAlerts(true); }; ui.nudge.appendChild(go);
     var nx = el('button', 'x', '×'); nx.setAttribute('aria-label', 'Close'); nx.onclick = function () { localStorage.setItem('atsLive.nudged', '1'); ui.nudge.hidden = true; }; ui.nudge.appendChild(nx);
     app.appendChild(ui.nudge);
@@ -423,35 +435,26 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       b.onclick = function () { setFilter(x[0]); }; tiles.appendChild(b); ui.tiles[x[0]] = { b: b, n: n };
     });
     sum.appendChild(tiles);
-    ui.unp = el('button', 'unpl'); ui.unp.innerHTML = '<i></i><b></b><em>· not in Total</em><span class="chev">›</span>';
-    ui.unp.onclick = function () { setFilter('UNP'); }; sum.appendChild(ui.unp);
     ui.vehBox.appendChild(sum);
-    ui.progSec = el('div', 'sec'); ui.vehBox.appendChild(ui.progSec);
-    ui.prog = el('div', 'prog'); ui.vehBox.appendChild(ui.prog);
-    ui.listSec = el('div', 'sec'); ui.vehBox.appendChild(ui.listSec);
+    ui.listSec = el('div', 'sortbar');
+    ui.sortBtn = el('button', 'sortbtn'); ui.sortBtn.setAttribute('aria-label', 'Sort');
+    ui.sortBtn.onclick = openSort; ui.listSec.appendChild(ui.sortBtn); ui.vehBox.appendChild(ui.listSec);
     ui.list = el('div', 'list'); ui.vehBox.appendChild(ui.list);
     for (var i = 0; i < 6; i++) ui.list.appendChild(el('div', 'sk'));
     // bookings tab (view only)
     var bs = el('div', 'sum');
     var bbig = el('div', 'big'); ui.bTotal = el('b', null, '–'); ui.bLbl = el('span', null, 'bookings today'); bbig.appendChild(ui.bTotal); bbig.appendChild(ui.bLbl); bs.appendChild(bbig);
     ui.bTiles = el('div', 'btiles'); bs.appendChild(ui.bTiles);
-    ui.bVoid = el('div', 'unpl bview'); ui.bVoid.innerHTML = '<i></i><b>View only</b><em>· Void not counted</em>'; bs.appendChild(ui.bVoid);
     ui.bookBox.appendChild(bs);
-    ui.bProgSec = el('div', 'sec'); ui.bookBox.appendChild(ui.bProgSec);
-    ui.bProg = el('div', 'prog'); ui.bookBox.appendChild(ui.bProg);
-    ui.bSec = el('div', 'sec', 'All bookings'); ui.bookBox.appendChild(ui.bSec);
+    ui.bookBox.appendChild(el('div', 'sortbar'));
     ui.bList = el('div', 'list'); ui.bookBox.appendChild(ui.bList);
     // AFMS tab (Current Booking + Upcoming, read by the office PC on AFMS)
     ui.afBox = el('div');
     var as = el('div', 'sum');
     var abig = el('div', 'big'); ui.aTotal = el('b', null, '–'); ui.aLbl = el('span', null, 'AFMS bookings today'); abig.appendChild(ui.aTotal); abig.appendChild(ui.aLbl); as.appendChild(abig);
     ui.aTiles = el('div', 'btiles'); as.appendChild(ui.aTiles);
-    ui.aLine = el('div', 'unpl bview aline'); ui.aLine.innerHTML = '<i></i><b></b><em></em>'; as.appendChild(ui.aLine);
     ui.afBox.appendChild(as);
-    ui.aProgSec = el('div', 'sec', 'By slot'); ui.afBox.appendChild(ui.aProgSec);
-    ui.aProg = el('div', 'prog'); ui.afBox.appendChild(ui.aProg);
-    ui.aSecRow = el('div', 'sec asec'); ui.aSec = el('span', null, 'All AFMS bookings'); ui.aSecRow.appendChild(ui.aSec);
-    ui.aTog = el('span', 'atog'); ui.aSecRow.appendChild(ui.aTog); ui.afBox.appendChild(ui.aSecRow);
+    ui.afBox.appendChild(el('div', 'sortbar'));
     ui.aList = el('div', 'list'); ui.afBox.appendChild(ui.aList);
     app.appendChild(ui.afBox); app.appendChild(ui.bookBox); app.appendChild(ui.vehBox);
     gestures();
@@ -507,8 +510,8 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var info = {}; rows.forEach(function (r) { info[r.veh] = afInfo(r, day); });
     var came = rows.filter(function (r) { return info[r.veh].came; }).length;
     var cards = isToday
-      ? [['heavy', 'MMV / HMV', heavy.length], ['light', '3W / LMV', light.length], ['rep', 'Reported', came], ['norep', 'Not reported', rows.length - came]]
-      : [['heavy', 'MMV / HMV', heavy.length], ['light', '3W / LMV', light.length], ['am', 'Morning', am], ['pm', 'Afternoon', rows.length - am]];
+      ? [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['rep', 'Reported', came], ['norep', 'Not rep.', rows.length - came]]
+      : [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['am', 'Morning', am], ['pm', 'Afternoon', rows.length - am]];
     if (cards.map(function (c) { return c[0]; }).indexOf(S.afFilter) < 0) S.afFilter = '';
     ui.aTiles.textContent = '';
     cards.forEach(function (c2) {
@@ -518,47 +521,10 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       t.onclick = function () { S.afFilter = S.afFilter === c2[0] ? '' : c2[0]; renderAfms(); };
       ui.aTiles.appendChild(t);
     });
-    // line: signed + next slot (today) / busiest slot (other days)
-    var bySlot = {}; rows.forEach(function (r) { var k = slotName(r.slot); (bySlot[k] = bySlot[k] || { m: slotMin(r.slot), n: 0, h: 0 }); bySlot[k].n++; if (HEAVY.test(r.cat)) bySlot[k].h++; });
-    var slots = Object.keys(bySlot).map(function (k) { return { k: k, m: bySlot[k].m, n: bySlot[k].n, h: bySlot[k].h }; }).sort(function (a, b) { return a.m - b.m; });
-    var lb = ui.aLine.querySelector('b'), le = ui.aLine.querySelector('em');
-    if (!has) { lb.textContent = 'Waiting for the office PC'; le.textContent = '· AFMS must be open there'; }
-    else if (isToday) {
-      var now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
-      var nx = slots.filter(function (x) { return x.m > nm; })[0];
-      lb.textContent = rows.filter(function (r) { return info[r.veh].st === 'Signed'; }).length + ' Form 69 signed';
-      le.textContent = nx ? '· next slot ' + nx.k + ' (' + nx.n + ')' : '· all slots started';
-    } else {
-      var top = slots.slice().sort(function (a, b) { return b.n - a.n || a.m - b.m; })[0];
-      lb.textContent = top ? 'Busiest ' + top.k : 'No bookings';
-      le.textContent = top ? '· ' + top.n + ' vehicles' + (top.h ? ', ' + top.h + ' heavy' : '') : '';
-    }
-    // slot strip
-    ui.aProgSec.textContent = 'By slot · ' + slots.length;
-    ui.aProg.textContent = '';
-    if (!slots.length) ui.aProg.appendChild(el('div', 'pc ph', has ? 'No bookings on this day' : '…'));
-    slots.forEach(function (x) {
-      var w = el('div', 'pc slot'); w.appendChild(el('div', 'mono', x.k));
-      var sp = el('span'); sp.appendChild(el('i')); sp.appendChild(document.createTextNode(x.n + ' total' + (x.h ? ' · ' + x.h + ' heavy' : ''))); w.appendChild(sp);
-      ui.aProg.appendChild(w);
-    });
     // list
     var f = S.afFilter;
     var vis = rows.filter(function (r) {
       return !f || (f === 'heavy' && HEAVY.test(r.cat)) || (f === 'light' && !HEAVY.test(r.cat)) || (f === 'rep' && info[r.veh].came) || (f === 'norep' && !info[r.veh].came) || (f === 'am' && slotMin(r.slot) < 720) || (f === 'pm' && slotMin(r.slot) >= 720);
-    });
-    var age = S.afms ? (day > S.today ? S.afms.upAt : S.afms.at) : 0;
-    var stale = age && isToday && Date.now() - age > 20 * 60000;
-    ui.aSec.textContent = (f && f !== 'heavy' && f !== 'light' ? (cards.filter(function (c2) { return c2[0] === f; })[0] || ['', 'AFMS'])[1] : 'All AFMS bookings') + ' · ' + vis.length + (age ? ' · ' + (stale ? 'AFMS read ' : '') + tm(age) : '');
-    ui.aSec.classList.toggle('stale', !!stale);
-    ui.aSec.title = stale ? 'AFMS was last read at ' + tm(age) + '. Office PC: keep the AFMS Current Booking page open.' : '';
-    // small HMV / LMV toggle next to the heading
-    ui.aTog.textContent = '';
-    [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length]].forEach(function (x) {
-      var b = el('button', 'tg' + (f === x[0] ? ' on' : ''), x[1] + ' ' + (has ? x[2] : ''));
-      b.setAttribute('aria-pressed', f === x[0] ? 'true' : 'false');
-      b.onclick = function () { S.afFilter = S.afFilter === x[0] ? '' : x[0]; renderAfms(); };
-      ui.aTog.appendChild(b);
     });
     ui.aList.textContent = '';
     if (!has) { for (var i = 0; i < 6; i++) ui.aList.appendChild(el('div', 'sk')); return; }
@@ -567,14 +533,11 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var byVeh = {}; (((S.data && S.data.date === S.today && S.data.day) || {}).rows || []).forEach(function (r) { byVeh[r.veh] = r; });
     vis.forEach(function (r) {
       var inf = info[r.veh];
-      var e = el('button', 'row arow');
-      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small></small></span><span class="pill"></span>';
+      var e = el('div', 'row arow plain');
+      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span></span><span class="pill"></span>';
       e.querySelector('.n').textContent = ++sn;
       e.querySelector('.mono').textContent = r.veh;
-      e.querySelector('.v small').textContent = (r.cat || '—') + ' · ' + slotName(r.slot) + (inf.sub ? ' · ' + inf.sub : '');
       var p = e.querySelector('.pill'); p.className = 'pill ' + inf.cls; p.textContent = inf.st;
-      var lr = inf.lane || (isToday && byVeh[r.veh]);
-      if (lr) e.onclick = function () { openDetail(lr); }; else e.disabled = true;
       ui.aList.appendChild(e);
     });
   }
@@ -603,7 +566,8 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var cnt = { 'b-ok': 0, 'b-new': 0, 'b-unp': 0, 'b-void': 0, 'b-other': 0 };
     bk.forEach(function (b) { cnt[bClass(b.order)]++; });
     var hasCorr = (d && d.bookings || []).some(function (b) { return /corroborat/i.test(b.order); });
-    var cards = [['b-ok', 'Printed'], ['b-new', 'New order'], ['b-unp', hasCorr ? 'Unproc. / Corrob.' : 'Unprocessed'], ['b-void', 'Void']];
+    cnt['b-pend'] = bk.filter(function (b) { var k = bClass(b.order); return k !== 'b-ok' && k !== 'b-void'; }).length;
+    var cards = [['b-ok', 'Done'], ['b-pend', 'Pending'], ['b-unp', hasCorr ? 'Unproc. / Corrob.' : 'UnProcessed']];
     ui.bTiles.textContent = '';
     cards.forEach(function (c2) {
       var t = el('button', 'btile ' + c2[0] + (c2[0] === 'b-void' ? ' vt' : '') + (S.bfilter === c2[0] ? ' on' : ''));
@@ -612,19 +576,9 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       t.onclick = function () { S.bfilter = S.bfilter === c2[0] ? '' : c2[0]; renderBookings(); };
       ui.bTiles.appendChild(t);
     });
-    ui.bSec.textContent = S.bfilter ? (cards.filter(function (c2) { return c2[0] === S.bfilter; })[0] || ['', 'Bookings'])[1] + ' · ' + cnt[S.bfilter] + (S.bfilter === 'b-void' ? ' (not counted)' : '') : 'All bookings · ' + (d ? (c.bookings || 0) : '');
     // list
     var rows = (d && d.rows) || [], unp = (d && d.unp) || [];
     var byVeh = {}; rows.forEach(function (r) { byVeh[r.veh] = r; });
-    var waiting = bk.filter(function (b) { return !isVoid(b.order) && !byVeh[b.veh]; });
-    ui.bProgSec.textContent = 'Waiting for lane · ' + waiting.length;
-    ui.bProg.textContent = '';
-    if (!waiting.length) ui.bProg.appendChild(el('div', 'pc ph', d ? 'All bookings are in lane' : '…'));
-    waiting.forEach(function (b) {
-      var w = el('div', 'pc b' + (/unprocess|corroborat/i.test(b.order) ? ' u' : '')); w.appendChild(el('div', 'mono', b.veh));
-      var sp = el('span'); sp.appendChild(el('i')); sp.appendChild(document.createTextNode(niceStatus(b.order))); w.appendChild(sp);
-      ui.bProg.appendChild(w);
-    });
     var sent = {}; unp.forEach(function (u) { if (u.sent) sent[u.veh] = 1; });
     ui.bList.textContent = '';
     if (!d) { for (var i = 0; i < 6; i++) ui.bList.appendChild(el('div', 'sk')); return; }
@@ -632,17 +586,20 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var n = 0, shown = 0;
     bk.forEach(function (b) {
       var v = isVoid(b.order); if (!v) n++;
-      if (S.bfilter && bClass(b.order) !== S.bfilter) return;
+      var bc = bClass(b.order);
+      if (S.bfilter && !(bc === S.bfilter || (S.bfilter === 'b-pend' && bc !== 'b-ok' && bc !== 'b-void'))) return;
       shown++;
       var r = byVeh[b.veh];
-      var sub = v ? 'Booking void' : r ? 'In lane · ' + label(r) : /unprocess|corroborat/i.test(b.order) ? (sent[b.veh] ? 'Sent to Backend' : 'Not sent to Backend yet') : 'Not in lane yet';
-      var e = el('button', 'row' + (v ? ' void' : ''));
-      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small></small></span><span class="pill"></span>';
+      var e = el('div', 'row plain' + (v ? ' void' : ''));
+      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span></span><span class="pill"></span>';
       e.querySelector('.n').textContent = v ? '–' : n;
       e.querySelector('.mono').textContent = b.veh;
-      e.querySelector('small').textContent = sub;
-      var p = e.querySelector('.pill'); p.className = 'pill ' + bClass(b.order); p.textContent = niceStatus(b.order);
-      if (r) e.onclick = function () { openDetail(r); }; else e.disabled = true;
+      var p = e.querySelector('.pill');
+      if (v) { p.className = 'pill b-void'; p.textContent = 'Void'; }
+      else if (bc === 'b-ok') { p.className = 'pill b-ok'; p.textContent = 'Done'; }
+      else if (bc === 'b-unp') { p.className = 'pill b-unp'; p.textContent = niceStatus(b.order); }
+      else if (r) { p.className = 'pill b-new'; p.textContent = 'In lane'; }
+      else { p.className = 'pill b-other'; p.textContent = '—'; }
       ui.bList.appendChild(e);
     });
     if (!shown) ui.bList.appendChild(el('div', 'empty', 'Nothing here.'));
@@ -692,38 +649,24 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.totalLbl.textContent = S.cur === S.today ? 'vehicles today' : 'vehicles · ' + dmy(S.cur || S.today);
     var val = { PASS: c.pass, FAIL: c.fail, DONE: c.done, HOLD: c.hold, PEND: c.pending };
     Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].n.textContent = val[k]; ui.tiles[k].b.classList.toggle('on', S.filter === k); });
-    ui.unp.hidden = false;
-    ui.unp.querySelector('b').textContent = c.unp + ' Unprocessed';
-    ui.unp.classList.toggle('on', S.filter === 'UNP');
-    // in progress
     var rows = (d && d.rows) || [], unp = (d && d.unp) || [];
-    var pend = rows.filter(isPend);
-    ui.prog.textContent = '';
-    ui.progSec.textContent = 'In progress · ' + pend.length;
-    if (!pend.length) ui.prog.appendChild(el('div', 'pc ph', d ? 'No vehicle in progress' : '…'));
-    pend.forEach(function (r) {
-      var b = el('button', 'pc'); b.appendChild(el('div', 'mono', r.veh));
-      var s = el('span'); s.appendChild(el('i')); s.appendChild(document.createTextNode(STAGE[r.stage] || (r.kind === 'DONE' ? 'Test data pushed' : 'Pending'))); b.appendChild(s);
-      b.onclick = function () { openDetail(r); }; ui.prog.appendChild(b);
-    });
     // list
     var f = S.filter, vis;
     if (f === 'UNP') vis = unp.map(function (u) { return { n: '–', veh: u.veh, kind: 'UNP', st: '', sub: (u.why || 'UnProcessed') + ' · ' + (u.sent ? 'Sent to Backend' : 'Booking Summary'), unp: true }; });
     else vis = rows.filter(function (r) { return f === 'all' || (f === 'PASS' && r.kind === 'PASS') || (f === 'FAIL' && r.kind === 'FAIL') || (f === 'HOLD' && (r.kind === 'HOLD' || r.kind === 'ISSUE')) || (f === 'PEND' && isPend(r)) || (f === 'DONE' && r.kind === 'DONE'); });
-    var names = { all: 'All vehicles · ' + (d ? c.total : ''), PASS: 'PASS · ' + c.pass, FAIL: 'FAIL · ' + c.fail, HOLD: 'HOLD / Issue · ' + c.hold, PEND: 'Pending · ' + c.pending, DONE: 'DONE (AFMS pending) · ' + c.done, UNP: 'Unprocessed · ' + c.unp + ' (not in Total)' };
-    ui.listSec.textContent = names[f];
+    vis = sortRows(vis);
+    ui.sortBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"></path></svg>' + SORTS[S.sort];
     if (!d) return;
     var seen = new Set(), prev = null;
     vis.forEach(function (r) {
       var key = (r.unp ? 'u:' : '') + r.veh + '#' + r.n;
-      var sub = r.sub || (isPend(r) ? STAGE[r.stage] || '' : '');
+      var sub = '';
       var sig = r.n + '|' + r.kind + '|' + r.st + '|' + sub + '|' + (r.dsc || '');
       var o = rowEls.get(key);
       if (!o) {
-        var e = el('button', 'row');
+        var e = el('div', 'row plain');
         e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small></small></span><span class="dsc"></span><span class="pill"></span><span class="chev" aria-hidden="true">›</span>';
         o = { el: e, sig: '', r: r }; rowEls.set(key, o);
-        e.onclick = function () { if (!o.r.unp) openDetail(o.r); };
       }
       o.r = r;
       if (o.sig !== sig) {
@@ -746,6 +689,36 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.list.querySelectorAll('.sk,.empty').forEach(function (x) { x.remove(); });
     if (!vis.length) ui.list.appendChild(el('div', 'empty', rows.length || unp.length ? 'Nothing here.' : (S.cur === S.today ? 'No vehicles yet today.' : 'No vehicles on this day.')));
   }
+  // ---------- Vehicles sort: New -> Old (default), Old -> New, Issue / Pending first ----------
+  var SORTS = { new: 'New → Old', old: 'Old → New', status: 'Issue / Pending first' };
+  S.sort = SORTS[localStorage.getItem('atsLive.sort')] ? localStorage.getItem('atsLive.sort') : 'new';
+  function rowTime(r) {   // last time something happened to the vehicle; serial number if no time
+    var t = r.t || {}, m = 0;
+    Object.keys(t).forEach(function (k) { var v = +t[k] || Date.parse(t[k]) || 0; if (v > m) m = v; });
+    return m || r.n || 0;
+  }
+  function sortRows(list) {
+    var rank = function (r) { return r.kind === 'ISSUE' ? 0 : isPend(r) ? 1 : r.kind === 'HOLD' ? 2 : r.kind === 'DONE' ? 3 : 4; };
+    return list.slice().sort(function (a, b) {
+      if (S.sort === 'old') return rowTime(a) - rowTime(b) || a.n - b.n;
+      if (S.sort === 'status') return rank(a) - rank(b) || rowTime(b) - rowTime(a) || b.n - a.n;
+      return rowTime(b) - rowTime(a) || b.n - a.n;
+    });
+  }
+  function openSort() {
+    var bg = el('div', 'sheetbg'), sh = el('div', 'sheet');
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Sort');
+    sh.appendChild(el('div', 'grab')); sh.appendChild(el('b', null, 'Sort'));
+    var close = function () { bg.remove(); sh.remove(); };
+    Object.keys(SORTS).forEach(function (k) {
+      var b = el('button', S.sort === k ? 'on' : ''); b.innerHTML = '<span></span><span>' + (S.sort === k ? '✓' : '') + '</span>';
+      b.firstChild.textContent = SORTS[k];
+      b.onclick = function () { S.sort = k; localStorage.setItem('atsLive.sort', k); close(); renderHome(); };
+      sh.appendChild(b);
+    });
+    bg.onclick = close;
+    document.body.appendChild(bg); document.body.appendChild(sh);
+  }
   function renderStatus() {
     var d = S.data;
     if (!d) { ui.dot.className = 'dot old'; ui.stat.textContent = S.err || 'Connecting…'; return; }
@@ -753,22 +726,10 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     // last signal from the office PC: every minute it sends at least a small ping
     var sig = Math.max(d.beat || 0, (d.last && d.last.at) || 0);
     var nowSrv = Date.now() + (S.skew || 0), age = sig ? nowSrv - sig : 0;
-    var phoneOff = S.err === 'No internet' || (navigator.onLine === false);
-    ui.offline.className = 'offline';
-    if (phoneOff) {
-      ui.dot.className = 'dot gone'; ui.stat.textContent = 'No internet on this phone';
-      ui.offline.hidden = !S.data; ui.offline.classList.add('phone');
-      ui.offline.innerHTML = '<b>You are offline</b><span>Showing the last saved data. It updates when the phone is back online.</span>';
-    } else if (S.err) { ui.dot.className = 'dot off'; ui.stat.textContent = S.err; ui.offline.hidden = true; }
-    else if (!sig) { ui.dot.className = 'dot old'; ui.stat.textContent = 'Waiting for the office PC'; ui.offline.hidden = true; }
-    else if (age > 3 * 60000) {
-      ui.dot.className = 'dot off'; ui.stat.textContent = 'Internet down · ' + dur(age) + ' ago';
-      ui.offline.hidden = false; ui.offline.classList.add('down');
-      ui.offline.innerHTML = '<b>Internet down at ATS · ' + dur(age) + '</b><span>Last signal ' + tm(sig) + '. Numbers below are from then.</span>';
-    } else {
-      ui.dot.className = 'dot'; ui.offline.hidden = true;
-      ui.stat.textContent = 'Live · updated ' + tm(d.last && d.last.at ? d.last.at : sig);
-    }
+    if (S.err && S.err !== 'No internet') { ui.dot.className = 'dot off'; ui.stat.textContent = S.err; }
+    else if (!sig) { ui.dot.className = 'dot old'; ui.stat.textContent = 'Connecting…'; }
+    else { ui.dot.className = 'dot'; ui.stat.textContent = 'Live · ' + tm(d.last && d.last.at ? d.last.at : sig); }
+    ui.offline.hidden = true;
     renderBell();
   }
   function dur(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
