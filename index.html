@@ -137,6 +137,14 @@ body.locked{overflow:hidden}
 .row .v small{font-size:11.5px;color:var(--muted);margin-top:1px}
 .row .chev{color:var(--muted);font-size:16px}
 .pill{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;flex:none}
+.p-ERROR,.t-ERR{color:var(--hold);background:var(--holdBg)}
+.t-ERR{display:none}
+body.role-staff .t-PASS,body.role-staff .t-FAIL,body.role-staff .t-HOLD{display:none}
+body.role-staff .t-ERR{display:flex}
+body.role-staff .sum .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.role-staff .tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.rolechip{margin-left:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--soft);color:var(--text)}
+.rolechip.main{background:#0f172a;color:#fff}.rolechip.hod{background:#dbeafe;color:#1e40af}.rolechip.staff{background:#fef3c7;color:#92400e}
 .p-PASS{color:var(--pass);background:var(--passBg)}.p-FAIL{color:var(--fail);background:var(--failBg)}.p-HOLD,.p-ISSUE{color:var(--hold);background:var(--holdBg)}
 .p-PENDING{color:var(--pend);background:var(--pendBg)}.p-DONE{color:var(--done);background:var(--doneBg)}.p-UNP{color:var(--unp);background:var(--unpBg)}
 .empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:14px}
@@ -266,13 +274,18 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.16';
+  var VERSION = 'v3.17';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
   var cfg = null, prefs = { theme: 'auto', size: 'M' };
   var S = { bfilter: '', cur: '', today: '', data: null, filter: 'all', err: '', loading: false, sig: '', auto: true, view: null, tab: ['afms', 'book', 'veh'].indexOf(localStorage.getItem('atsLive.tab')) >= 0 ? localStorage.getItem('atsLive.tab') : 'veh', afDay: '', afFilter: '', afms: null };
   var TABS = ['afms', 'book', 'veh'];
+  var ROLE_KEY = 'atsLive.role';
+  function wipeCache() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(DATA_KEY) === 0 || k === 'atsLive.afms') localStorage.removeItem(k); }); } catch (e) { /* ignore */ } }
+  S.role = localStorage.getItem(ROLE_KEY) || '';
+  if (!S.role) wipeCache();   // first start of v3.17: data saved by an older version is thrown away
+  function isStaff() { return S.role !== 'main' && S.role !== 'hod'; }
   try { S.afms = JSON.parse(localStorage.getItem('atsLive.afms') || 'null'); } catch (e) { S.afms = null; }
   var timer = null, ui = {}, rowEls = new Map();
 
@@ -301,7 +314,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   function dur(a, b) { if (!a || !b || b < a) return '—'; var m = Math.round((b - a) / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   var toastT = null;
   function toast(m, ms) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, ms || 1800); }
-  var KL = { PASS: 'PASS', FAIL: 'FAIL', HOLD: 'HOLD', ISSUE: 'HOLD', PENDING: 'Pending', DONE: 'DONE', UNP: 'Unprocessed' };
+  var KL = { PASS: 'PASS', FAIL: 'FAIL', HOLD: 'HOLD', ISSUE: 'HOLD', PENDING: 'Pending', DONE: 'DONE', UNP: 'Unprocessed', ERROR: 'Error' };
   function label(r) { return r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : KL[r.kind] || 'Pending'; }
   var STAGE = { ready: 'At Data Ready', pushed: 'Pushed · waiting for Raw', raw: 'At Push Raw', rawpushed: 'Raw pushed · waiting for Test', test: 'At Push Test', done: 'Test data pushed' };
   function isPend(r) { return r.kind === 'PENDING'; }   // DONE = Test Data pushed (not in progress any more)
@@ -404,10 +417,12 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var bar = el('div', 'bar');
     var logo = el('div'); logo.innerHTML = LOGO; logo.style.display = 'flex'; bar.appendChild(logo);
     var ttl = el('div', 'ttl'); ui.title = el('b', null, 'ATS Live'); ttl.appendChild(ui.title);
-    var lv = el('div', 'live'); ui.dot = el('span', 'dot'); ui.stat = el('span', null, 'Connecting…'); lv.appendChild(ui.dot); lv.appendChild(ui.stat); ttl.appendChild(lv);
+    var lv = el('div', 'live'); ui.dot = el('span', 'dot'); ui.stat = el('span', null, 'Connecting…'); lv.appendChild(ui.dot); lv.appendChild(ui.stat);
+    ui.role = el('span', 'rolechip'); ui.role.hidden = true; lv.appendChild(ui.role); ttl.appendChild(lv);
     bar.appendChild(ttl);
     [['search', 'Search all days', openSearch], ['set', 'Settings', openSettings]].forEach(function (x) {
       var b = el('button', 'ib'); b.innerHTML = IC[x[0]]; b.setAttribute('aria-label', x[1]); b.onclick = x[2]; bar.appendChild(b);
+      if (x[0] === 'search') ui.searchBtn = b;
     });
     top.appendChild(bar);
     ui.days = el('div', 'days'); top.appendChild(ui.days);
@@ -430,7 +445,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var sum = el('div', 'sum');
     var big = el('div', 'big'); ui.total = el('b', null, '–'); ui.totalLbl = el('span', null, 'vehicles today'); big.appendChild(ui.total); big.appendChild(ui.totalLbl); sum.appendChild(big);
     var tiles = el('div', 'tiles'); ui.tiles = {};
-    [['PASS', 'PASS'], ['FAIL', 'FAIL'], ['DONE', 'DONE'], ['HOLD', 'HOLD'], ['PEND', 'Pending']].forEach(function (x) {
+    [['PASS', 'PASS'], ['FAIL', 'FAIL'], ['DONE', 'DONE'], ['HOLD', 'HOLD'], ['PEND', 'Pending'], ['ERR', 'Error']].forEach(function (x) {
       var b = el('button', 'tile t-' + x[0]); var n = el('b', null, '0'); b.appendChild(n); b.appendChild(el('span', null, x[1]));
       b.onclick = function () { setFilter(x[0]); }; tiles.appendChild(b); ui.tiles[x[0]] = { b: b, n: n };
     });
@@ -458,6 +473,31 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.aList = el('div', 'list'); ui.afBox.appendChild(ui.aList);
     app.appendChild(ui.afBox); app.appendChild(ui.bookBox); app.appendChild(ui.vehBox);
     gestures();
+    applyRole();
+  }
+  // ---------- role (set for this phone in the extension popup) ----------
+  // staff: no AFMS tab, no search, no other days, no notifications, only DONE / Pending / Error
+  function applyRole() {
+    var st = isStaff();
+    document.body.classList.toggle('role-staff', st);
+    if (!ui.tabB) return;
+    ui.tabB.afms.hidden = st;
+    if (ui.tiles) Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].b.style.display = (st ? ['DONE', 'PEND', 'ERR'] : ['PASS', 'FAIL', 'DONE', 'HOLD', 'PEND']).indexOf(k) >= 0 ? '' : 'none'; });
+    if (ui.searchBtn) ui.searchBtn.hidden = st;
+    ui.role.hidden = !S.role; ui.role.className = 'rolechip ' + (S.role || '');
+    ui.role.textContent = S.role === 'main' ? 'Main' : S.role === 'hod' ? 'HOD' : 'Staff';
+    if (st && S.tab === 'afms') { S.tab = 'veh'; localStorage.setItem('atsLive.tab', 'veh'); }
+    if (st && ['PASS', 'FAIL', 'HOLD'].indexOf(S.filter) >= 0) S.filter = 'all';
+    if (!st && S.filter === 'ERR') S.filter = 'all';
+  }
+  function setRole(r) {
+    if (!r || r === S.role) return false;
+    var hadRole = !!S.role;
+    S.role = r; localStorage.setItem(ROLE_KEY, r);
+    if (hadRole) wipeCache();   // role changed: what was saved for the old role goes
+    if (isStaff()) { S.afms = null; S.cur = S.today || S.cur; }
+    applyRole(); renderTab(); renderDays();
+    return true;
   }
   function setTab(t) {
     if (t === S.tab) return;
@@ -622,6 +662,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       acal.appendChild(ainp); ui.days.appendChild(acal);
       return;
     }
+    if (isStaff()) { ui.days.appendChild(el('button', 'chip on', 'Today')); return; }
     var y = addDays(S.today, -1);
     var keys = [S.today, y];
     if (S.cur && keys.indexOf(S.cur) < 0) keys.push(S.cur);
@@ -638,6 +679,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     if (d && d.rows) {   // DONE has its own count (Test Data pushed, AFMS not yet)
       c.done = d.rows.filter(function (r) { return r.kind === 'DONE'; }).length;
       c.pending = d.rows.filter(function (r) { return r.kind === 'PENDING'; }).length;
+      c.error = d.rows.filter(function (r) { return r.kind === 'ERROR'; }).length;
     }
     return c;
   }
@@ -647,13 +689,13 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var c = counts(), d = S.data && S.data.day;
     ui.total.textContent = d ? c.total : '–';
     ui.totalLbl.textContent = S.cur === S.today ? 'vehicles today' : 'vehicles · ' + dmy(S.cur || S.today);
-    var val = { PASS: c.pass, FAIL: c.fail, DONE: c.done, HOLD: c.hold, PEND: c.pending };
+    var val = { PASS: c.pass, FAIL: c.fail, DONE: c.done, HOLD: c.hold, PEND: c.pending, ERR: c.error || 0 };
     Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].n.textContent = val[k]; ui.tiles[k].b.classList.toggle('on', S.filter === k); });
     var rows = (d && d.rows) || [], unp = (d && d.unp) || [];
     // list
     var f = S.filter, vis;
     if (f === 'UNP') vis = unp.map(function (u) { return { n: '–', veh: u.veh, kind: 'UNP', st: '', sub: (u.why || 'UnProcessed') + ' · ' + (u.sent ? 'Sent to Backend' : 'Booking Summary'), unp: true }; });
-    else vis = rows.filter(function (r) { return f === 'all' || (f === 'PASS' && r.kind === 'PASS') || (f === 'FAIL' && r.kind === 'FAIL') || (f === 'HOLD' && (r.kind === 'HOLD' || r.kind === 'ISSUE')) || (f === 'PEND' && isPend(r)) || (f === 'DONE' && r.kind === 'DONE'); });
+    else vis = rows.filter(function (r) { return f === 'all' || (f === 'PASS' && r.kind === 'PASS') || (f === 'FAIL' && r.kind === 'FAIL') || (f === 'HOLD' && (r.kind === 'HOLD' || r.kind === 'ISSUE')) || (f === 'PEND' && isPend(r)) || (f === 'DONE' && r.kind === 'DONE') || (f === 'ERR' && r.kind === 'ERROR'); });
     vis = sortRows(vis);
     ui.sortBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"></path></svg>' + SORTS[S.sort];
     if (!d) return;
@@ -698,7 +740,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     return m || r.n || 0;
   }
   function sortRows(list) {
-    var rank = function (r) { return r.kind === 'ISSUE' ? 0 : isPend(r) ? 1 : r.kind === 'HOLD' ? 2 : r.kind === 'DONE' ? 3 : 4; };
+    var rank = function (r) { return r.kind === 'ISSUE' || r.kind === 'ERROR' ? 0 : isPend(r) ? 1 : r.kind === 'HOLD' ? 2 : r.kind === 'DONE' ? 3 : 4; };
     return list.slice().sort(function (a, b) {
       if (S.sort === 'old') return rowTime(a) - rowTime(b) || a.n - b.n;
       if (S.sort === 'status') return rank(a) - rank(b) || rowTime(b) - rowTime(a) || b.n - a.n;
@@ -756,7 +798,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   function badge() {
     try {
       if (!('setAppBadge' in navigator) || !S.data || S.cur !== S.today) return;
-      var n = counts().pass; if (n) navigator.setAppBadge(n); else navigator.clearAppBadge();
+      var n = isStaff() ? 0 : counts().pass; if (n) navigator.setAppBadge(n); else navigator.clearAppBadge();
     } catch (e) { /* not supported */ }
   }
 
@@ -764,6 +806,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   function cached(k) { try { return JSON.parse(localStorage.getItem(DATA_KEY + k) || 'null'); } catch (e) { return null; } }
   function goDay(k) {
     if (!k || k > S.today) return;
+    if (isStaff() && k !== S.today) return;
     if (k === S.cur) return;
     S.cur = k; S.auto = false; S.filter = 'all'; S.bfilter = ''; S.sig = '';
     var c = cached(k);
@@ -785,6 +828,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       if (S.locked) { unlockApp(); forDay = ''; }
       if (!S.auto && forDay !== S.cur) return;
       if (j.now) S.skew = j.now - Date.now();
+      if (j.role && setRole(j.role)) { S.sig = ''; rowEls.forEach(function (o) { o.el.remove(); }); rowEls.clear(); if (j.same) { S.loading = false; return load(true); } }
       if (j.same) {   // nothing changed on this day: just the live dot
         S.err = ''; S.today = j.today; S.data.last = j.last; S.data.beat = j.beat; S.data.now = j.now;
         ui.offline.hidden = true; renderStatus(); return;
@@ -813,7 +857,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   // keep yesterday ready, so the Yesterday chip opens at once
   var preloaded = false;
   function preloadYesterday() {
-    if (preloaded || !S.today) return; preloaded = true;
+    if (preloaded || !S.today || isStaff()) return; preloaded = true;
     var y = addDays(S.today, -1);
     setTimeout(function () { api({ date: y }).then(function (j) { try { localStorage.setItem(DATA_KEY + y, JSON.stringify(j)); } catch (e) { /* full */ } }).catch(function () { preloaded = false; }); }, 1500);
   }
@@ -946,6 +990,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 
   // search in all days
   function openSearch() {
+    if (isStaff()) return;
     openView(function (v) {
       var h = vhead(v, '', false); h.removeChild(h.lastChild);
       var box = el('label', 'sbox'); box.innerHTML = IC.search;
@@ -1037,6 +1082,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
         card.textContent = '';
         card.appendChild(seg('Theme', 'theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]));
         card.appendChild(seg('Text size', 'size', [['S', 'S'], ['M', 'M'], ['L', 'L']]));
+        if (isStaff()) return;
         var r = el('div', 'sr'); var l = el('span', 'l', 'PASS / FAIL notifications'); l.appendChild(el('small', null, pushSupported() ? 'One alert per vehicle' : 'Not available on this phone / browser')); r.appendChild(l);
         var t = el('button', 'tog' + (alertsOn() ? ' on' : '')); t.setAttribute('aria-label', 'PASS / FAIL notifications'); t.setAttribute('aria-pressed', alertsOn() ? 'true' : 'false');
         t.disabled = !pushSupported();
@@ -1053,7 +1099,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   function alertsOn() { return pushSupported() && localStorage.getItem(PUSH_KEY) === '1' && Notification.permission === 'granted'; }
   function renderBell() {
     var vapid = S.data && S.data.vapid;
-    ui.nudge.hidden = !(pushSupported() && vapid && !alertsOn() && Notification.permission !== 'denied' && !localStorage.getItem('atsLive.nudged'));
+    ui.nudge.hidden = isStaff() || !(pushSupported() && vapid && !alertsOn() && Notification.permission !== 'denied' && !localStorage.getItem('atsLive.nudged'));
   }
   function b64ToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '==='.slice((s.length + 3) % 4); var bin = atob(s), o = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i); return o; }
   function sendSub(sub, on) { return api({ on: on ? '1' : '0', sub: JSON.stringify(sub) }); }
@@ -1079,6 +1125,13 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   }
   function checkKey() {
     var vapid = S.data && S.data.vapid;
+    // v3.17: alerts now go by role, so the server must know which phone this alert address is – send it once
+    if (vapid && alertsOn() && !isStaff() && localStorage.getItem('atsLive.subd') !== S.role && localStorage.getItem('atsLive.vapid') === vapid) {
+      localStorage.setItem('atsLive.subd', S.role);
+      navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+        .then(function (c) { if (c) return sendSub(c.toJSON(), true); }).catch(function () { localStorage.removeItem('atsLive.subd'); });
+      return;
+    }
     if (!vapid || !alertsOn() || localStorage.getItem('atsLive.vapid') === vapid) return;
     navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (c) { return c ? c.unsubscribe() : null; })
