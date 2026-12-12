@@ -274,7 +274,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.17';
+  var VERSION = 'v3.18';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -315,7 +315,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   var toastT = null;
   function toast(m, ms) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, ms || 1800); }
   var KL = { PASS: 'PASS', FAIL: 'FAIL', HOLD: 'HOLD', ISSUE: 'HOLD', PENDING: 'Pending', DONE: 'DONE', UNP: 'Unprocessed', ERROR: 'Error' };
-  function label(r) { return r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : KL[r.kind] || 'Pending'; }
+  function label(r) { return r.kind === 'ERROR' ? (r.st || 'Error') : r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : KL[r.kind] || 'Pending'; }
   var STAGE = { ready: 'At Data Ready', pushed: 'Pushed · waiting for Raw', raw: 'At Push Raw', rawpushed: 'Raw pushed · waiting for Test', test: 'At Push Test', done: 'Test data pushed' };
   function isPend(r) { return r.kind === 'PENDING'; }   // DONE = Test Data pushed (not in progress any more)
 
@@ -476,14 +476,13 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     applyRole();
   }
   // ---------- role (set for this phone in the extension popup) ----------
-  // staff: no AFMS tab, no search, no other days, no notifications, only DONE / Pending / Error
+  // staff: no AFMS tab, no other days, no notifications; DONE / Pending / issue name (search allowed)
   function applyRole() {
     var st = isStaff();
     document.body.classList.toggle('role-staff', st);
     if (!ui.tabB) return;
     ui.tabB.afms.hidden = st;
     if (ui.tiles) Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].b.style.display = (st ? ['DONE', 'PEND', 'ERR'] : ['PASS', 'FAIL', 'DONE', 'HOLD', 'PEND']).indexOf(k) >= 0 ? '' : 'none'; });
-    if (ui.searchBtn) ui.searchBtn.hidden = st;
     ui.role.hidden = !S.role; ui.role.className = 'rolechip ' + (S.role || '');
     ui.role.textContent = S.role === 'main' ? 'Main' : S.role === 'hod' ? 'HOD' : 'Staff';
     if (st && S.tab === 'afms') { S.tab = 'veh'; localStorage.setItem('atsLive.tab', 'veh'); }
@@ -990,7 +989,6 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 
   // search in all days
   function openSearch() {
-    if (isStaff()) return;
     openView(function (v) {
       var h = vhead(v, '', false); h.removeChild(h.lastChild);
       var box = el('label', 'sbox'); box.innerHTML = IC.search;
