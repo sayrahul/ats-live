@@ -142,9 +142,9 @@ body.locked{overflow:hidden}
 body.role-staff .t-PASS,body.role-staff .t-FAIL,body.role-staff .t-HOLD{display:none}
 body.role-staff .t-ERR{display:flex}
 body.role-staff .sum .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-body.role-staff .tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .rolechip{margin-left:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--soft);color:var(--text)}
 .rolechip.main{background:#0f172a;color:#fff}.rolechip.hod{background:#dbeafe;color:#1e40af}.rolechip.staff{background:#fef3c7;color:#92400e}
+.asrc{margin:-4px 0 10px;font-size:12px;color:var(--muted)}.asrc.old{color:#b45309}
 .p-PASS{color:var(--pass);background:var(--passBg)}.p-FAIL{color:var(--fail);background:var(--failBg)}.p-HOLD,.p-ISSUE{color:var(--hold);background:var(--holdBg)}
 .p-PENDING{color:var(--pend);background:var(--pendBg)}.p-DONE{color:var(--done);background:var(--doneBg)}.p-UNP{color:var(--unp);background:var(--unpBg)}
 .empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:14px}
@@ -274,7 +274,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.18';
+  var VERSION = 'v3.19';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -467,6 +467,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.afBox = el('div');
     var as = el('div', 'sum');
     var abig = el('div', 'big'); ui.aTotal = el('b', null, '–'); ui.aLbl = el('span', null, 'AFMS bookings today'); abig.appendChild(ui.aTotal); abig.appendChild(ui.aLbl); as.appendChild(abig);
+    ui.aSrc = el('div', 'asrc'); as.appendChild(ui.aSrc);
     ui.aTiles = el('div', 'btiles'); as.appendChild(ui.aTiles);
     ui.afBox.appendChild(as);
     ui.afBox.appendChild(el('div', 'sortbar'));
@@ -476,16 +477,15 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     applyRole();
   }
   // ---------- role (set for this phone in the extension popup) ----------
-  // staff: no AFMS tab, no other days, no notifications; DONE / Pending / issue name (search allowed)
+  // staff: vehicles today only, no notifications; DONE / Pending / issue name; AFMS + search allowed
   function applyRole() {
     var st = isStaff();
     document.body.classList.toggle('role-staff', st);
     if (!ui.tabB) return;
-    ui.tabB.afms.hidden = st;
+    ui.tabB.afms.hidden = false;
     if (ui.tiles) Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].b.style.display = (st ? ['DONE', 'PEND', 'ERR'] : ['PASS', 'FAIL', 'DONE', 'HOLD', 'PEND']).indexOf(k) >= 0 ? '' : 'none'; });
     ui.role.hidden = !S.role; ui.role.className = 'rolechip ' + (S.role || '');
     ui.role.textContent = S.role === 'main' ? 'Main' : S.role === 'hod' ? 'HOD' : 'Staff';
-    if (st && S.tab === 'afms') { S.tab = 'veh'; localStorage.setItem('atsLive.tab', 'veh'); }
     if (st && ['PASS', 'FAIL', 'HOLD'].indexOf(S.filter) >= 0) S.filter = 'all';
     if (!st && S.filter === 'ERR') S.filter = 'all';
   }
@@ -494,7 +494,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var hadRole = !!S.role;
     S.role = r; localStorage.setItem(ROLE_KEY, r);
     if (hadRole) wipeCache();   // role changed: what was saved for the old role goes
-    if (isStaff()) { S.afms = null; S.cur = S.today || S.cur; }
+    if (isStaff()) S.cur = S.today || S.cur;
     applyRole(); renderTab(); renderDays();
     return true;
   }
@@ -536,9 +536,25 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     if (r.rep) return { st: 'Reported', cls: 'a-reported', came: true, sub: 'Reported on AFMS' + (r.repOn ? ' ' + String(r.repOn).replace(/^\S+\s*/, '') : '') };
     return { st: 'Not reported', cls: 'a-notreported', came: false, sub: '' };
   }
+  // when AFMS was last read on the office PC (today's list: Current Booking; other days / after midnight: Upcoming)
+  function whenTxt(t) {
+    if (!t) return '';
+    var d = new Date(t), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2), ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12;
+    return (k === S.today ? 'Today' : k === addDays(S.today, -1) ? 'Yesterday' : dMon(k)) + ' ' + h + ':' + m + ' ' + ap;
+  }
+  function afSrcLine(day) {
+    var a = S.afms; if (!a || !ui.aSrc) return;
+    var t = day === S.today && a.curDay === S.today ? a.at : (a.upAt || a.at);
+    var fresh = t && new Date(t).toDateString() === new Date(Date.now() + (S.skew || 0)).toDateString();
+    ui.aSrc.textContent = t ? 'Last AFMS read · ' + whenTxt(t) : 'Not read from AFMS yet';
+    ui.aSrc.className = 'asrc' + (fresh ? '' : ' old');
+  }
   function renderAfms() {
     if (!ui.afBox) return;
+    if (S.afDay && S.today && S.afDay < S.today) S.afDay = '';   // the day changed: yesterday's "tomorrow" is today now
     var day = S.afDay || S.today, isToday = day === S.today, has = !!S.afms;
+    afSrcLine(day);
     var rows = afRows(day);
     var heavy = rows.filter(function (r) { return HEAVY.test(r.cat); }), light = rows.filter(function (r) { return !HEAVY.test(r.cat); });
     var todayN = afRows(S.today).length;
@@ -648,6 +664,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.days.textContent = '';
     if (!S.today) return;
     if (S.tab === 'afms') {
+      if (S.afDay && S.afDay < S.today) S.afDay = '';
       var tmw = addDays(S.today, 1), cur = S.afDay || S.today;
       var ks = [S.today, tmw]; if (ks.indexOf(cur) < 0) ks.push(cur);
       ks.forEach(function (k) {
