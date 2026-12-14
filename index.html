@@ -144,7 +144,20 @@ body.role-staff .t-ERR{display:flex}
 body.role-staff .sum .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 .rolechip{margin-left:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--soft);color:var(--text)}
 .rolechip.main{background:#0f172a;color:#fff}.rolechip.hod{background:#dbeafe;color:#1e40af}.rolechip.staff{background:#fef3c7;color:#92400e}
-.asrc{margin:-4px 0 10px;font-size:12px;color:var(--muted)}.asrc.old{color:#b45309}
+.asrc{margin:-4px 0 10px;font-size:12px;color:var(--muted)}
+.vi{width:32px;height:32px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--muted)}
+.vi svg{width:20px;height:20px}
+.vi-3W{background:#fef3c7;color:#b45309}.vi-LCV,.vi-LMV{background:#dbeafe;color:#1d4ed8}.vi-MCV{background:#e0e7ff;color:#4338ca}.vi-HCV,.vi-HMV{background:#ffedd5;color:#c2410c}
+.vi.none{background:transparent}
+.row.plain .v small.show{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v small.why{color:#9a3412}
+.nictag{flex:none;padding:2px 7px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:10.5px;font-weight:700;white-space:nowrap}
+.clschips{display:flex;gap:6px;flex-wrap:wrap}.clschips:empty{display:none}
+.clschip{display:flex;align-items:center;gap:3px;padding:2px 9px 2px 3px;border-radius:999px;font-size:12px;font-weight:700}
+.clschip svg{width:16px;height:16px}
+.aban{margin:8px 16px 0;padding:8px 12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:12.5px;font-weight:600;text-align:center}.aban:empty{display:none}
+.apct{margin-left:auto;font-size:12.5px;font-weight:700;color:#c2410c}
+.abar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin:-2px 0 2px}.abar i{display:block;height:100%;background:#f97316;border-radius:999px}.asrc.old{color:#b45309}
 .p-PASS{color:var(--pass);background:var(--passBg)}.p-FAIL{color:var(--fail);background:var(--failBg)}.p-HOLD,.p-ISSUE{color:var(--hold);background:var(--holdBg)}
 .p-PENDING{color:var(--pend);background:var(--pendBg)}.p-DONE{color:var(--done);background:var(--doneBg)}.p-UNP{color:var(--unp);background:var(--unpBg)}
 .empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:14px}
@@ -274,7 +287,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.19';
+  var VERSION = 'v3.20';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -303,7 +316,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function dmy(k) { var p = k.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function dMon(k) { var p = k.split('-'); return p[2] + ' ' + MON[+p[1] - 1]; }
-  function addDays(k, n) { var p = k.split('-'); var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.toISOString().slice(0, 10); }
+  function addDays(k, n) { var p = String(k || '').split('-'); var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return isNaN(d) ? '' : d.toISOString().slice(0, 10); }
   function dayName(k) { return k === S.today ? 'Today' : k === addDays(S.today, -1) ? 'Yesterday' : dMon(k); }
   var tf = null;
   function tm(ms) {
@@ -314,6 +327,14 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   function dur(a, b) { if (!a || !b || b < a) return '—'; var m = Math.round((b - a) / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   var toastT = null;
   function toast(m, ms) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, ms || 1800); }
+  // vehicle class icons: Test Lane class (3W / LCV / MCV / HCV), else AFMS category (LMV / HMV)
+  var VICON = {"3W": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4 16V9a3 3 0 0 1 3-3h6l4 5h2a1 1 0 0 1 1 1v4\"/><path d=\"M4 11h9V6\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><circle cx=\"18\" cy=\"17\" r=\"2\"/><path d=\"M9 17h7\"/></svg>", "LCV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2 16V8h11v8\"/><path d=\"M13 10h4l3 3v3h-1\"/><circle cx=\"6\" cy=\"17\" r=\"2\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/><path d=\"M8 17h7M2 16h2\"/></svg>", "MCV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M1 16V6h13v10\"/><path d=\"M14 9h4l4 4v3h-2\"/><circle cx=\"5\" cy=\"17\" r=\"2\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/><path d=\"M7 17h8M1 16h2\"/></svg>", "HCV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M1 15V5h14v10\"/><path d=\"M15 8h3l4 4v3\"/><circle cx=\"4\" cy=\"17\" r=\"1.8\"/><circle cx=\"8.5\" cy=\"17\" r=\"1.8\"/><circle cx=\"18\" cy=\"17\" r=\"1.8\"/><path d=\"M1 15h22\"/></svg>", "LMV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3 15v-3l2-4.5A2 2 0 0 1 6.8 6h10.4a2 2 0 0 1 1.8 1.5L21 12v3a1 1 0 0 1-1 1h-1\"/><path d=\"M5 16H4a1 1 0 0 1-1-1\"/><circle cx=\"7.5\" cy=\"16\" r=\"2\"/><circle cx=\"16.5\" cy=\"16\" r=\"2\"/><path d=\"M9.5 16h5M3.5 12h17\"/></svg>", "HMV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M3 10h18M8 4v6M16 4v6\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/></svg>"};
+  function vClass(cls, cat) { return VICON[cls] ? cls : (cat ? (HEAVY.test(cat) ? 'HMV' : 'LMV') : ''); }
+  function viconEl(k) {
+    var s = el('span', 'vi ' + (k ? 'vi-' + k : 'none'));
+    if (k) { s.innerHTML = VICON[k]; s.title = k; s.setAttribute('role', 'img'); s.setAttribute('aria-label', k); }
+    return s;
+  }
   var KL = { PASS: 'PASS', FAIL: 'FAIL', HOLD: 'HOLD', ISSUE: 'HOLD', PENDING: 'Pending', DONE: 'DONE', UNP: 'Unprocessed', ERROR: 'Error' };
   function label(r) { return r.kind === 'ERROR' ? (r.st || 'Error') : r.kind === 'ISSUE' ? (r.st || 'Issue') : r.kind === 'HOLD' ? (r.st || 'HOLD') : KL[r.kind] || 'Pending'; }
   var STAGE = { ready: 'At Data Ready', pushed: 'Pushed · waiting for Raw', raw: 'At Push Raw', rawpushed: 'Raw pushed · waiting for Test', test: 'At Push Test', done: 'Test data pushed' };
@@ -450,6 +471,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       b.onclick = function () { setFilter(x[0]); }; tiles.appendChild(b); ui.tiles[x[0]] = { b: b, n: n };
     });
     sum.appendChild(tiles);
+    ui.clsChips = el('div', 'clschips'); sum.appendChild(ui.clsChips);
     ui.vehBox.appendChild(sum);
     ui.listSec = el('div', 'sortbar');
     ui.sortBtn = el('button', 'sortbtn'); ui.sortBtn.setAttribute('aria-label', 'Sort');
@@ -465,9 +487,11 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.bList = el('div', 'list'); ui.bookBox.appendChild(ui.bList);
     // AFMS tab (Current Booking + Upcoming, read by the office PC on AFMS)
     ui.afBox = el('div');
+    ui.aBan = el('div', 'aban'); ui.afBox.appendChild(ui.aBan);
     var as = el('div', 'sum');
-    var abig = el('div', 'big'); ui.aTotal = el('b', null, '–'); ui.aLbl = el('span', null, 'AFMS bookings today'); abig.appendChild(ui.aTotal); abig.appendChild(ui.aLbl); as.appendChild(abig);
+    var abig = el('div', 'big'); ui.aTotal = el('b', null, '–'); ui.aLbl = el('span', null, 'AFMS bookings today'); ui.aPct = el('span', 'apct'); abig.appendChild(ui.aTotal); abig.appendChild(ui.aLbl); abig.appendChild(ui.aPct); as.appendChild(abig);
     ui.aSrc = el('div', 'asrc'); as.appendChild(ui.aSrc);
+    ui.aBar = el('div', 'abar'); ui.aBar.appendChild(el('i')); as.appendChild(ui.aBar);
     ui.aTiles = el('div', 'btiles'); as.appendChild(ui.aTiles);
     ui.afBox.appendChild(as);
     ui.afBox.appendChild(el('div', 'sortbar'));
@@ -547,8 +571,9 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var a = S.afms; if (!a || !ui.aSrc) return;
     var t = day === S.today && a.curDay === S.today ? a.at : (a.upAt || a.at);
     var fresh = t && new Date(t).toDateString() === new Date(Date.now() + (S.skew || 0)).toDateString();
-    ui.aSrc.textContent = t ? 'Last AFMS read · ' + whenTxt(t) : 'Not read from AFMS yet';
-    ui.aSrc.className = 'asrc' + (fresh ? '' : ' old');
+    var part = day === S.today && a.partial;
+    ui.aSrc.textContent = t ? 'Last AFMS read · ' + whenTxt(t) + (part ? ' · last try incomplete' : '') : 'Not read from AFMS yet';
+    ui.aSrc.className = 'asrc' + (fresh && !part ? '' : ' old');
   }
   function renderAfms() {
     if (!ui.afBox) return;
@@ -564,6 +589,12 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var am = rows.filter(function (r) { return slotMin(r.slot) < 720; }).length;
     var info = {}; rows.forEach(function (r) { info[r.veh] = afInfo(r, day); });
     var came = rows.filter(function (r) { return info[r.veh].came; }).length;
+    // one line: how many of today's bookings have not come yet, and tomorrow's load
+    var tRows = afRows(S.today), tInfo = tRows.filter(function (r) { return afInfo(r, S.today).came; }).length, tmN = afRows(addDays(S.today, 1)).length;
+    ui.aBan.textContent = has && (tRows.length || tmN) ? (tRows.length - tInfo) + ' not reported yet today · ' + tmN + ' booked tomorrow' : '';
+    var pct = tRows.length ? Math.round(tInfo / tRows.length * 100) : 0;
+    ui.aPct.textContent = has && isToday && rows.length ? pct + '% reported' : '';
+    ui.aBar.hidden = !(has && isToday && rows.length); ui.aBar.firstChild.style.width = pct + '%';
     var cards = isToday
       ? [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['rep', 'Reported', came], ['norep', 'Not rep.', rows.length - came]]
       : [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['am', 'Morning', am], ['pm', 'Afternoon', rows.length - am]];
@@ -589,9 +620,12 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     vis.forEach(function (r) {
       var inf = info[r.veh];
       var e = el('div', 'row arow plain');
-      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span></span><span class="pill"></span>';
+      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small class="show"></small></span><span class="pill"></span>';
       e.querySelector('.n').textContent = ++sn;
+      var lane = byVeh[r.veh], k = vClass(r.cls || (lane && lane.cls), r.cat);
+      e.insertBefore(viconEl(k), e.querySelector('.v'));
       e.querySelector('.mono').textContent = r.veh;
+      e.querySelector('small').textContent = [k || r.cat, r.slot].filter(Boolean).join(' · ');
       var p = e.querySelector('.pill'); p.className = 'pill ' + inf.cls; p.textContent = inf.st;
       ui.aList.appendChild(e);
     });
@@ -708,6 +742,15 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var val = { PASS: c.pass, FAIL: c.fail, DONE: c.done, HOLD: c.hold, PEND: c.pending, ERR: c.error || 0 };
     Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].n.textContent = val[k]; ui.tiles[k].b.classList.toggle('on', S.filter === k); });
     var rows = (d && d.rows) || [], unp = (d && d.unp) || [];
+    ui.clsChips.textContent = '';
+    ['3W', 'LCV', 'MCV', 'HCV'].forEach(function (k) {
+      var n = rows.filter(function (r) { return r.cls === k; }).length;
+      if (!n) return;
+      var ch = el('span', 'clschip vi-' + k);
+      ch.innerHTML = VICON[k];
+      ch.appendChild(document.createTextNode(k + ' ' + n));
+      ui.clsChips.appendChild(ch);
+    });
     // list
     var f = S.filter, vis;
     if (f === 'UNP') vis = unp.map(function (u) { return { n: '–', veh: u.veh, kind: 'UNP', st: '', sub: (u.why || 'UnProcessed') + ' · ' + (u.sent ? 'Sent to Backend' : 'Booking Summary'), unp: true }; });
@@ -718,12 +761,14 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var seen = new Set(), prev = null;
     vis.forEach(function (r) {
       var key = (r.unp ? 'u:' : '') + r.veh + '#' + r.n;
-      var sub = '';
-      var sig = r.n + '|' + r.kind + '|' + r.st + '|' + sub + '|' + (r.dsc || '');
+      // the full reason under an issue (the notepad's note), not for Staff (the server sends none)
+      var sub = (r.kind === 'ISSUE' || r.kind === 'ERROR') && r.note && r.note !== r.st ? r.note : '';
+      var k = r.unp ? '' : vClass(r.cls, '');
+      var sig = r.n + '|' + r.kind + '|' + r.st + '|' + sub + '|' + (r.dsc || '') + '|' + k + '|' + (r.nic ? 1 : 0);
       var o = rowEls.get(key);
       if (!o) {
         var e = el('div', 'row plain');
-        e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small></small></span><span class="dsc"></span><span class="pill"></span><span class="chev" aria-hidden="true">›</span>';
+        e.innerHTML = '<span class="n"></span><span class="vi none"></span><span class="v"><span class="mono"></span><small></small></span><span class="nictag" hidden>NIC review</span><span class="dsc"></span><span class="pill"></span><span class="chev" aria-hidden="true">›</span>';
         o = { el: e, sig: '', r: r }; rowEls.set(key, o);
       }
       o.r = r;
@@ -731,7 +776,9 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
         var q = o.el;
         q.querySelector('.n').textContent = r.n;
         q.querySelector('.mono').textContent = r.veh;
-        var sm = q.querySelector('small'); sm.textContent = sub; sm.hidden = !sub;
+        var sm = q.querySelector('small'); sm.textContent = sub; sm.hidden = !sub; sm.className = sub ? 'show why' : '';
+        q.replaceChild(viconEl(k), q.querySelector('.vi'));
+        q.querySelector('.nictag').hidden = !r.nic;
         var p = q.querySelector('.pill'); p.className = 'pill p-' + r.kind; p.textContent = label(r);
         var ds = q.querySelector('.dsc'); ds.className = 'dsc ' + (r.dsc || ''); ds.textContent = r.dsc === 'ok' ? '✓ DSC' : r.dsc === 'no' ? '✗ DSC' : ''; ds.hidden = !r.dsc;
         q.querySelector('.chev').hidden = !!r.unp;
