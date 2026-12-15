@@ -272,6 +272,10 @@ html.dark .btile.a-am,html.dark .btile.a-pm{background:var(--soft);color:var(--t
 .row.arow .n.slot{width:40px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
 .row.arow .n.slot b{font-size:13px;color:#c2410c}.row.arow .n.slot small{font-size:10px;color:var(--muted)}
 html.dark .row.arow .n.slot b{color:#fdba74}
+.pill.s-norep,.btile.s-norep{color:#64748b;background:#f1f5f9}.pill.s-new,.btile.s-new{color:#b45309;background:#fef3c7}
+.pill.s-pass{color:#15803d;background:#dcfce7}.pill.s-fail{color:#b91c1c;background:#fee2e2}.pill.s-done{color:#1d4ed8;background:#dbeafe}.btile.s-comp{color:#15803d;background:#dcfce7}
+html.dark .pill.s-norep,html.dark .btile.s-norep{background:var(--soft);color:var(--muted)}html.dark .pill.s-new,html.dark .btile.s-new{background:#33240a;color:#fcd34d}
+html.dark .pill.s-pass,html.dark .btile.s-comp{background:#0d2a17;color:#86efac}html.dark .pill.s-fail{background:#3a1010;color:#fca5a5}html.dark .pill.s-done{background:#0f1f3d;color:#93c5fd}
 .pill.a-signed{color:#4338ca;background:#e0e7ff}.pill.a-reported{color:#15803d;background:#dcfce7}
 .pill.a-notreported{color:#b45309;background:#fef3c7}.pill.a-booked{color:#475569;background:#f1f5f9}
 html.dark .pill.a-signed{background:#1e1b4b;color:#c7d2fe}html.dark .pill.a-reported{background:#0d2a17;color:#86efac}
@@ -287,7 +291,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.20';
+  var VERSION = 'v3.21';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -547,18 +551,35 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     if (S.data && S.data.date === S.today && S.data.day) return S.data.day;
     var c = cached(S.today); return (c && c.day) || null;
   }
-  // a vehicle has come when AFMS says Reported, or it is in today's Booking Summary, or in the lane list
-  function afInfo(r, day) {
-    if (day !== S.today) return { st: day > S.today ? 'Booked' : (r.rep ? 'Reported' : 'Not reported'), cls: day > S.today ? 'a-booked' : r.rep ? 'a-reported' : 'a-notreported', came: !!r.rep, sub: '' };
+  // Only 4 statuses (Rahul, 15 Dec): Not Reported · New Order · Completed (push done: Main/HOD "Done · PASS/FAIL", Staff "DONE").
+  // Not completed (Pending / Error / HOLD) = New Order, with the error as the detail line.
+  function stOf(veh, o) {
+    o = o || {};
     var td = todayDay() || {};
-    var lane = (td.rows || []).filter(function (x) { return x.veh === r.veh; })[0];
-    var bk = (td.bookings || []).filter(function (b) { return b.veh === r.veh && !/void|cancel/i.test(b.order); })[0];
-    var signed = r.signed || (lane && lane.dsc === 'ok');
-    if (signed) return { st: 'Signed', cls: 'a-signed', came: true, sub: lane ? 'In lane #' + lane.n + ' · ' + label(lane) : 'Form 69 signed', lane: lane };
-    if (lane) return { st: label(lane), cls: 'p-' + lane.kind, came: true, sub: 'In lane #' + lane.n, lane: lane };
-    if (bk) return { st: niceStatus(bk.order), cls: bClass(bk.order), came: true, sub: 'At counter · not in lane yet' };
-    if (r.rep) return { st: 'Reported', cls: 'a-reported', came: true, sub: 'Reported on AFMS' + (r.repOn ? ' ' + String(r.repOn).replace(/^\S+\s*/, '') : '') };
-    return { st: 'Not reported', cls: 'a-notreported', came: false, sub: '' };
+    var lane = (td.rows || []).filter(function (x) { return x.veh === veh; })[0];
+    var bk = o.bk || (td.bookings || []).filter(function (b) { return b.veh === veh && !/void|cancel/i.test(b.order); })[0];
+    var staff = isStaff();
+    if (lane && /^(PASS|FAIL|DONE)$/.test(lane.kind)) {
+      var dsc = o.signed || lane.dsc === 'ok';
+      return { key: 'comp', st: staff ? 'DONE' : (lane.kind === 'DONE' ? 'Done' : 'Done · ' + lane.kind), cls: 's-' + lane.kind.toLowerCase(), came: true,
+        sub: staff ? '' : (dsc ? 'DSC ✓' : 'DSC due'), subCls: staff || dsc ? '' : 'why' };
+    }
+    if (lane || bk || o.rep) {
+      var sub = '', why = false;
+      if (lane && lane.kind !== 'PENDING') {
+        why = true;
+        sub = staff ? (lane.st || 'Error') : [lane.kind === 'HOLD' ? 'HOLD' : (lane.st || 'Error'), lane.kind === 'HOLD' && lane.st !== 'HOLD' ? lane.st : '', lane.note].filter(Boolean).join(' · ');
+      } else if (lane) sub = 'Lane #' + lane.n;
+      else if (bk && /unprocess|corroborat/i.test(bk.order)) { sub = niceStatus(bk.order); why = true; }
+      else if (bk) sub = 'At counter';
+      else sub = 'Reported on AFMS';
+      return { key: 'new', st: 'New Order', cls: 's-new', came: true, sub: sub, subCls: why ? 'why' : '' };
+    }
+    return { key: 'norep', st: 'Not Reported', cls: 's-norep', came: false, sub: '', subCls: '' };
+  }
+  function afInfo(r, day) {
+    if (day !== S.today) return { key: 'norep', st: 'Not Reported', cls: 's-norep', came: false, sub: '', subCls: '' };
+    return stOf(r.veh, { rep: r.rep, signed: r.signed });
   }
   // when AFMS was last read on the office PC (today's list: Current Booking; other days / after midnight: Upcoming)
   function whenTxt(t) {
@@ -595,13 +616,15 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var pct = tRows.length ? Math.round(tInfo / tRows.length * 100) : 0;
     ui.aPct.textContent = has && isToday && rows.length ? pct + '% reported' : '';
     ui.aBar.hidden = !(has && isToday && rows.length); ui.aBar.firstChild.style.width = pct + '%';
+    var nKey = function (k) { return rows.filter(function (r) { return info[r.veh].key === k; }).length; };
     var cards = isToday
-      ? [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['rep', 'Reported', came], ['norep', 'Not rep.', rows.length - came]]
+      ? [['norep', 'Not Reported', nKey('norep')], ['new', 'New Order', nKey('new')], ['comp', 'Completed', nKey('comp')]]
       : [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['am', 'Morning', am], ['pm', 'Afternoon', rows.length - am]];
+    ui.aTiles.style.gridTemplateColumns = 'repeat(' + cards.length + ', minmax(0, 1fr))';
     if (cards.map(function (c) { return c[0]; }).indexOf(S.afFilter) < 0) S.afFilter = '';
     ui.aTiles.textContent = '';
     cards.forEach(function (c2) {
-      var t = el('button', 'btile a-' + c2[0] + (S.afFilter === c2[0] ? ' on' : ''));
+      var t = el('button', 'btile ' + (isToday ? 's-' : 'a-') + c2[0] + (S.afFilter === c2[0] ? ' on' : ''));
       t.appendChild(el('b', null, has ? c2[2] : '–')); t.appendChild(el('span', null, c2[1]));
       t.setAttribute('aria-pressed', S.afFilter === c2[0] ? 'true' : 'false');
       t.onclick = function () { S.afFilter = S.afFilter === c2[0] ? '' : c2[0]; renderAfms(); };
@@ -610,7 +633,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     // list
     var f = S.afFilter;
     var vis = rows.filter(function (r) {
-      return !f || (f === 'heavy' && HEAVY.test(r.cat)) || (f === 'light' && !HEAVY.test(r.cat)) || (f === 'rep' && info[r.veh].came) || (f === 'norep' && !info[r.veh].came) || (f === 'am' && slotMin(r.slot) < 720) || (f === 'pm' && slotMin(r.slot) >= 720);
+      return !f || (f === 'heavy' && HEAVY.test(r.cat)) || (f === 'light' && !HEAVY.test(r.cat)) || (isToday && (f === 'norep' || f === 'new' || f === 'comp') && info[r.veh].key === f) || (f === 'am' && slotMin(r.slot) < 720) || (f === 'pm' && slotMin(r.slot) >= 720);
     });
     ui.aList.textContent = '';
     if (!has) { for (var i = 0; i < 6; i++) ui.aList.appendChild(el('div', 'sk')); return; }
@@ -625,7 +648,8 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       var lane = byVeh[r.veh], k = vClass(r.cls || (lane && lane.cls), r.cat);
       e.insertBefore(viconEl(k), e.querySelector('.v'));
       e.querySelector('.mono').textContent = r.veh;
-      e.querySelector('small').textContent = [k || r.cat, r.slot].filter(Boolean).join(' · ');
+      e.querySelector('small').textContent = [k || r.cat, r.slot, inf.sub].filter(Boolean).join(' · ');
+      if (inf.subCls) e.querySelector('small').classList.add(inf.subCls);
       var p = e.querySelector('.pill'); p.className = 'pill ' + inf.cls; p.textContent = inf.st;
       ui.aList.appendChild(e);
     });
@@ -645,50 +669,43 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   }
   function renderBookings() {
     var d = S.data && S.data.day, c = counts();
-    var bk = (d && d.bookings) || [];
-    ui.tabB.book.querySelector('span').textContent = d ? (c.bookings || 0) : '';
-    ui.tabB.veh.querySelector('span').textContent = d ? c.total : '';
-    ui.bTotal.textContent = d ? (c.bookings || 0) : '–';
-    ui.bLbl.textContent = S.cur === S.today ? 'bookings today' : 'bookings · ' + dmy(S.cur || S.today);
     var isVoid = function (o) { return /void|cancel/i.test(o || ''); };
-    // fixed cards (shown with 0 too), like PASS / FAIL / HOLD / Pending; Void is shown but not counted
-    var cnt = { 'b-ok': 0, 'b-new': 0, 'b-unp': 0, 'b-void': 0, 'b-other': 0 };
-    bk.forEach(function (b) { cnt[bClass(b.order)]++; });
-    var hasCorr = (d && d.bookings || []).some(function (b) { return /corroborat/i.test(b.order); });
-    cnt['b-pend'] = bk.filter(function (b) { var k = bClass(b.order); return k !== 'b-ok' && k !== 'b-void'; }).length;
-    var cards = [['b-ok', 'Done'], ['b-pend', 'Pending'], ['b-unp', hasCorr ? 'Unproc. / Corrob.' : 'UnProcessed']];
+    var bk = ((d && d.bookings) || []).filter(function (b) { return !isVoid(b.order); });   // Void / Cancel: not shown
+    ui.tabB.book.querySelector('span').textContent = d ? bk.length : '';
+    ui.tabB.veh.querySelector('span').textContent = d ? c.total : '';
+    ui.bTotal.textContent = d ? bk.length : '–';
+    ui.bLbl.textContent = S.cur === S.today ? 'bookings today' : 'bookings · ' + dmy(S.cur || S.today);
+    // the same statuses as the AFMS tab: New Order · Completed (today only: the lane list is today's)
+    var today = S.cur === S.today;
+    var info = {}; bk.forEach(function (b) { info[b.veh] = today ? stOf(b.veh, { bk: b }) : (bClass(b.order) === 'b-ok' ? { key: 'comp', st: isStaff() ? 'DONE' : 'Done', cls: 's-done', sub: '' } : { key: 'new', st: 'New Order', cls: 's-new', sub: '' }); });
+    var nKey = function (k) { return bk.filter(function (b) { return info[b.veh].key === k; }).length; };
+    var cards = [['new', 'New Order'], ['comp', 'Completed']];
+    if (['new', 'comp'].indexOf(S.bfilter) < 0) S.bfilter = '';
+    ui.bTiles.style.gridTemplateColumns = 'repeat(' + cards.length + ', minmax(0, 1fr))';
     ui.bTiles.textContent = '';
     cards.forEach(function (c2) {
-      var t = el('button', 'btile ' + c2[0] + (c2[0] === 'b-void' ? ' vt' : '') + (S.bfilter === c2[0] ? ' on' : ''));
-      t.appendChild(el('b', null, cnt[c2[0]])); t.appendChild(el('span', null, c2[1]));
+      var t = el('button', 'btile s-' + c2[0] + (S.bfilter === c2[0] ? ' on' : ''));
+      t.appendChild(el('b', null, d ? nKey(c2[0]) : '–')); t.appendChild(el('span', null, c2[1]));
       t.setAttribute('aria-pressed', S.bfilter === c2[0] ? 'true' : 'false');
       t.onclick = function () { S.bfilter = S.bfilter === c2[0] ? '' : c2[0]; renderBookings(); };
       ui.bTiles.appendChild(t);
     });
     // list
-    var rows = (d && d.rows) || [], unp = (d && d.unp) || [];
-    var byVeh = {}; rows.forEach(function (r) { byVeh[r.veh] = r; });
-    var sent = {}; unp.forEach(function (u) { if (u.sent) sent[u.veh] = 1; });
     ui.bList.textContent = '';
     if (!d) { for (var i = 0; i < 6; i++) ui.bList.appendChild(el('div', 'sk')); return; }
     if (!bk.length) { ui.bList.appendChild(el('div', 'empty', S.cur === S.today ? 'No bookings yet today (Booking Summary is read by the office PC).' : 'No bookings saved for this day.')); return; }
     var n = 0, shown = 0;
     bk.forEach(function (b) {
-      var v = isVoid(b.order); if (!v) n++;
-      var bc = bClass(b.order);
-      if (S.bfilter && !(bc === S.bfilter || (S.bfilter === 'b-pend' && bc !== 'b-ok' && bc !== 'b-void'))) return;
+      n++;
+      var inf = info[b.veh];
+      if (S.bfilter && inf.key !== S.bfilter) return;
       shown++;
-      var r = byVeh[b.veh];
-      var e = el('div', 'row plain' + (v ? ' void' : ''));
-      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span></span><span class="pill"></span>';
-      e.querySelector('.n').textContent = v ? '–' : n;
+      var e = el('div', 'row plain');
+      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small class="show"></small></span><span class="pill"></span>';
+      e.querySelector('.n').textContent = n;
       e.querySelector('.mono').textContent = b.veh;
-      var p = e.querySelector('.pill');
-      if (v) { p.className = 'pill b-void'; p.textContent = 'Void'; }
-      else if (bc === 'b-ok') { p.className = 'pill b-ok'; p.textContent = 'Done'; }
-      else if (bc === 'b-unp') { p.className = 'pill b-unp'; p.textContent = niceStatus(b.order); }
-      else if (r) { p.className = 'pill b-new'; p.textContent = 'In lane'; }
-      else { p.className = 'pill b-other'; p.textContent = '—'; }
+      var sm = e.querySelector('small'); sm.textContent = inf.sub || ''; sm.hidden = !inf.sub; if (inf.subCls) sm.classList.add(inf.subCls);
+      var p = e.querySelector('.pill'); p.className = 'pill ' + inf.cls; p.textContent = inf.st;
       ui.bList.appendChild(e);
     });
     if (!shown) ui.bList.appendChild(el('div', 'empty', 'Nothing here.'));
