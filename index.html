@@ -291,7 +291,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.21';
+  var VERSION = 'v3.22';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -779,7 +779,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     vis.forEach(function (r) {
       var key = (r.unp ? 'u:' : '') + r.veh + '#' + r.n;
       // the full reason under an issue (the notepad's note), not for Staff (the server sends none)
-      var sub = (r.kind === 'ISSUE' || r.kind === 'ERROR') && r.note && r.note !== r.st ? r.note : '';
+      var sub = (r.kind === 'ISSUE' || r.kind === 'ERROR' || r.kind === 'PENDING') && r.note && r.note !== r.st ? r.note : '';
       var k = r.unp ? '' : vClass(r.cls, '');
       var sig = r.n + '|' + r.kind + '|' + r.st + '|' + sub + '|' + (r.dsc || '') + '|' + k + '|' + (r.nic ? 1 : 0);
       var o = rowEls.get(key);
