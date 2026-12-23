@@ -272,6 +272,9 @@ html.dark .btile.a-am,html.dark .btile.a-pm{background:var(--soft);color:var(--t
 .row.arow .n.slot{width:40px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
 .row.arow .n.slot b{font-size:13px;color:#c2410c}.row.arow .n.slot small{font-size:10px;color:var(--muted)}
 html.dark .row.arow .n.slot b{color:#fdba74}
+.btile.s-norep span{font-size:10px;letter-spacing:-.3px}
+.pill.s-issue,.btile.s-issue{color:#9a3412;background:#ffedd5}.row.isrow{background:#fff7ed;box-shadow:inset 3px 0 0 #ea580c}
+html.dark .pill.s-issue,html.dark .btile.s-issue{background:#3b1d0a;color:#fdba74}html.dark .row.isrow{background:#2a1608}
 .pill.s-norep,.btile.s-norep{color:#64748b;background:#f1f5f9}.pill.s-new,.btile.s-new{color:#b45309;background:#fef3c7}
 .pill.s-pass{color:#15803d;background:#dcfce7}.pill.s-fail{color:#b91c1c;background:#fee2e2}.pill.s-done{color:#1d4ed8;background:#dbeafe}.btile.s-comp{color:#15803d;background:#dcfce7}
 html.dark .pill.s-norep,html.dark .btile.s-norep{background:var(--soft);color:var(--muted)}html.dark .pill.s-new,html.dark .btile.s-new{background:#33240a;color:#fcd34d}
@@ -291,7 +294,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
 <script>
 (function () {
   'use strict';
-  var VERSION = 'v3.22';
+  var VERSION = 'v3.23';
   var CFG_KEY = 'atsLive.cfg', DATA_KEY = 'atsLive.data.', PREF_KEY = 'atsLive.prefs', PUSH_KEY = 'atsLive.push';
   var EVERY = 15000;
   var app = document.getElementById('app'), views = document.getElementById('views');
@@ -334,6 +337,23 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
   // vehicle class icons: Test Lane class (3W / LCV / MCV / HCV), else AFMS category (LMV / HMV)
   var VICON = {"3W": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4 16V9a3 3 0 0 1 3-3h6l4 5h2a1 1 0 0 1 1 1v4\"/><path d=\"M4 11h9V6\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><circle cx=\"18\" cy=\"17\" r=\"2\"/><path d=\"M9 17h7\"/></svg>", "LCV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2 16V8h11v8\"/><path d=\"M13 10h4l3 3v3h-1\"/><circle cx=\"6\" cy=\"17\" r=\"2\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/><path d=\"M8 17h7M2 16h2\"/></svg>", "MCV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M1 16V6h13v10\"/><path d=\"M14 9h4l4 4v3h-2\"/><circle cx=\"5\" cy=\"17\" r=\"2\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/><path d=\"M7 17h8M1 16h2\"/></svg>", "HCV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M1 15V5h14v10\"/><path d=\"M15 8h3l4 4v3\"/><circle cx=\"4\" cy=\"17\" r=\"1.8\"/><circle cx=\"8.5\" cy=\"17\" r=\"1.8\"/><circle cx=\"18\" cy=\"17\" r=\"1.8\"/><path d=\"M1 15h22\"/></svg>", "LMV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3 15v-3l2-4.5A2 2 0 0 1 6.8 6h10.4a2 2 0 0 1 1.8 1.5L21 12v3a1 1 0 0 1-1 1h-1\"/><path d=\"M5 16H4a1 1 0 0 1-1-1\"/><circle cx=\"7.5\" cy=\"16\" r=\"2\"/><circle cx=\"16.5\" cy=\"16\" r=\"2\"/><path d=\"M9.5 16h5M3.5 12h17\"/></svg>", "HMV": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M3 10h18M8 4v6M16 4v6\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/></svg>"};
   function vClass(cls, cat) { return VICON[cls] ? cls : (cat ? (HEAVY.test(cat) ? 'HMV' : 'LMV') : ''); }
+  // only two groups are counted: HMV = HCV + MCV, LMV = 3W + LCV (class from the Test Lane, else the AFMS category)
+  function grpOf(cls, cat) { var c = cls || cat || ''; return !c ? '' : HEAVY.test(c) ? 'HMV' : /3W|LCV|LMV|light/i.test(c) ? 'LMV' : cat && cls !== cat && c === cls ? grpOf('', cat) : ''; }
+  function clsMap() {   // vehicle -> class / category, from everything we have for the shown day
+    var m = {};
+    ((S.afms && S.afms.rows) || []).forEach(function (r) { if (r.d === S.cur) m[r.veh] = { cls: r.cls, cat: r.cat }; });
+    (((S.data && S.data.day) || {}).rows || []).forEach(function (r) { if (r.cls) m[r.veh] = { cls: r.cls, cat: (m[r.veh] || {}).cat }; });
+    return m;
+  }
+  function grpChips(box, groups) {
+    box.textContent = '';
+    if (!groups.some(Boolean)) return;
+    ['HMV', 'LMV'].forEach(function (k) {
+      var ch = el('span', 'clschip vi-' + k); ch.innerHTML = VICON[k];
+      ch.appendChild(document.createTextNode(k + ' ' + groups.filter(function (g) { return g === k; }).length));
+      box.appendChild(ch);
+    });
+  }
   function viconEl(k) {
     var s = el('span', 'vi ' + (k ? 'vi-' + k : 'none'));
     if (k) { s.innerHTML = VICON[k]; s.title = k; s.setAttribute('role', 'img'); s.setAttribute('aria-label', k); }
@@ -479,13 +499,14 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.vehBox.appendChild(sum);
     ui.listSec = el('div', 'sortbar');
     ui.sortBtn = el('button', 'sortbtn'); ui.sortBtn.setAttribute('aria-label', 'Sort');
-    ui.sortBtn.onclick = openSort; ui.listSec.appendChild(ui.sortBtn); ui.vehBox.appendChild(ui.listSec);
+    ui.sortBtn.onclick = nextSort; ui.listSec.appendChild(ui.sortBtn); ui.vehBox.appendChild(ui.listSec);
     ui.list = el('div', 'list'); ui.vehBox.appendChild(ui.list);
     for (var i = 0; i < 6; i++) ui.list.appendChild(el('div', 'sk'));
     // bookings tab (view only)
     var bs = el('div', 'sum');
     var bbig = el('div', 'big'); ui.bTotal = el('b', null, '–'); ui.bLbl = el('span', null, 'bookings today'); bbig.appendChild(ui.bTotal); bbig.appendChild(ui.bLbl); bs.appendChild(bbig);
     ui.bTiles = el('div', 'btiles'); bs.appendChild(ui.bTiles);
+    ui.bChips = el('div', 'clschips'); bs.appendChild(ui.bChips);
     ui.bookBox.appendChild(bs);
     ui.bookBox.appendChild(el('div', 'sortbar'));
     ui.bList = el('div', 'list'); ui.bookBox.appendChild(ui.bList);
@@ -497,6 +518,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.aSrc = el('div', 'asrc'); as.appendChild(ui.aSrc);
     ui.aBar = el('div', 'abar'); ui.aBar.appendChild(el('i')); as.appendChild(ui.aBar);
     ui.aTiles = el('div', 'btiles'); as.appendChild(ui.aTiles);
+    ui.aChips = el('div', 'clschips'); as.appendChild(ui.aChips);
     ui.afBox.appendChild(as);
     ui.afBox.appendChild(el('div', 'sortbar'));
     ui.aList = el('div', 'list'); ui.afBox.appendChild(ui.aList);
@@ -551,6 +573,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     if (S.data && S.data.date === S.today && S.data.day) return S.data.day;
     var c = cached(S.today); return (c && c.day) || null;
   }
+  // An odd Booking Summary status (UnProcessed, NICISSUE, ...) is shown as an issue, by its own name (Rahul, 23 Dec).
   // Only 4 statuses (Rahul, 15 Dec): Not Reported · New Order · Completed (push done: Main/HOD "Done · PASS/FAIL", Staff "DONE").
   // Not completed (Pending / Error / HOLD) = New Order, with the error as the detail line.
   function stOf(veh, o) {
@@ -559,6 +582,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var lane = (td.rows || []).filter(function (x) { return x.veh === veh; })[0];
     var bk = o.bk || (td.bookings || []).filter(function (b) { return b.veh === veh && !/void|cancel/i.test(b.order); })[0];
     var staff = isStaff();
+    if (bk && bIssue(bk.order)) return { key: 'issue', st: String(bk.order).replace(/\s+/g, ''), cls: 's-issue', came: true, sub: '', subCls: '' };
     if (lane && /^(PASS|FAIL|DONE)$/.test(lane.kind)) {
       var dsc = o.signed || lane.dsc === 'ok';
       return { key: 'comp', st: staff ? 'DONE' : (lane.kind === 'DONE' ? 'Done' : 'Done · ' + lane.kind), cls: 's-' + lane.kind.toLowerCase(), came: true,
@@ -570,7 +594,6 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
         why = true;
         sub = staff ? (lane.st || 'Error') : [lane.kind === 'HOLD' ? 'HOLD' : (lane.st || 'Error'), lane.kind === 'HOLD' && lane.st !== 'HOLD' ? lane.st : '', lane.note].filter(Boolean).join(' · ');
       } else if (lane) sub = 'Lane #' + lane.n;
-      else if (bk && /unprocess|corroborat/i.test(bk.order)) { sub = niceStatus(bk.order); why = true; }
       else if (bk) sub = 'At counter';
       else sub = 'Reported on AFMS';
       return { key: 'new', st: 'New Order', cls: 's-new', came: true, sub: sub, subCls: why ? 'why' : '' };
@@ -602,7 +625,8 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var day = S.afDay || S.today, isToday = day === S.today, has = !!S.afms;
     afSrcLine(day);
     var rows = afRows(day);
-    var heavy = rows.filter(function (r) { return HEAVY.test(r.cat); }), light = rows.filter(function (r) { return !HEAVY.test(r.cat); });
+    var isH = function (r) { return grpOf(r.cls, r.cat) === 'HMV'; };
+    var heavy = rows.filter(isH), light = rows.filter(function (r) { return !isH(r); });
     var todayN = afRows(S.today).length;
     ui.tabB.afms.querySelector('span').textContent = has ? todayN : '';
     ui.aTotal.textContent = has ? rows.length : '–';
@@ -618,7 +642,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.aBar.hidden = !(has && isToday && rows.length); ui.aBar.firstChild.style.width = pct + '%';
     var nKey = function (k) { return rows.filter(function (r) { return info[r.veh].key === k; }).length; };
     var cards = isToday
-      ? [['norep', 'Not Reported', nKey('norep')], ['new', 'New Order', nKey('new')], ['comp', 'Completed', nKey('comp')]]
+      ? [['norep', 'Not Reported', nKey('norep')], ['new', 'New Order', nKey('new')], ['issue', 'Issue', nKey('issue')], ['comp', 'Completed', nKey('comp')]]
       : [['heavy', 'HMV', heavy.length], ['light', 'LMV', light.length], ['am', 'Morning', am], ['pm', 'Afternoon', rows.length - am]];
     ui.aTiles.style.gridTemplateColumns = 'repeat(' + cards.length + ', minmax(0, 1fr))';
     if (cards.map(function (c) { return c[0]; }).indexOf(S.afFilter) < 0) S.afFilter = '';
@@ -630,10 +654,11 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       t.onclick = function () { S.afFilter = S.afFilter === c2[0] ? '' : c2[0]; renderAfms(); };
       ui.aTiles.appendChild(t);
     });
+    grpChips(ui.aChips, isToday ? rows.map(function (r) { return isH(r) ? 'HMV' : 'LMV'; }) : []);   // other days: HMV / LMV are the tiles
     // list
     var f = S.afFilter;
     var vis = rows.filter(function (r) {
-      return !f || (f === 'heavy' && HEAVY.test(r.cat)) || (f === 'light' && !HEAVY.test(r.cat)) || (isToday && (f === 'norep' || f === 'new' || f === 'comp') && info[r.veh].key === f) || (f === 'am' && slotMin(r.slot) < 720) || (f === 'pm' && slotMin(r.slot) >= 720);
+      return !f || (f === 'heavy' && isH(r)) || (f === 'light' && !isH(r)) || (isToday && (f === 'norep' || f === 'new' || f === 'issue' || f === 'comp') && info[r.veh].key === f) || (f === 'am' && slotMin(r.slot) < 720) || (f === 'pm' && slotMin(r.slot) >= 720);
     });
     ui.aList.textContent = '';
     if (!has) { for (var i = 0; i < 6; i++) ui.aList.appendChild(el('div', 'sk')); return; }
@@ -642,17 +667,20 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var byVeh = {}; (((S.data && S.data.date === S.today && S.data.day) || {}).rows || []).forEach(function (r) { byVeh[r.veh] = r; });
     vis.forEach(function (r) {
       var inf = info[r.veh];
-      var e = el('div', 'row arow plain');
-      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small class="show"></small></span><span class="pill"></span>';
+      var e = el('div', 'row arow plain' + (inf.key === 'issue' ? ' isrow' : ''));
+      e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span></span><span class="pill"></span>';   // only the number, nothing below it
       e.querySelector('.n').textContent = ++sn;
       var lane = byVeh[r.veh], k = vClass(r.cls || (lane && lane.cls), r.cat);
       e.insertBefore(viconEl(k), e.querySelector('.v'));
       e.querySelector('.mono').textContent = r.veh;
-      e.querySelector('small').textContent = [k || r.cat, r.slot, inf.sub].filter(Boolean).join(' · ');
-      if (inf.subCls) e.querySelector('small').classList.add(inf.subCls);
       var p = e.querySelector('.pill'); p.className = 'pill ' + inf.cls; p.textContent = inf.st;
       ui.aList.appendChild(e);
     });
+  }
+  // Booking Summary status that is not the normal flow (NewOrder / OrderProcessed / ReportPrinted / Void) = issue
+  function bIssue(o) {
+    var k = String(o || '').toLowerCase().replace(/[\s_-]+/g, '');
+    return !!k && !/^(new|neworder|processed|orderprocessed|reportprinted|reportprint|printed)$/.test(k) && !/void|cancel/.test(k);
   }
   function niceStatus(o) {
     o = String(o || '').trim(); if (!o) return '—';
@@ -677,10 +705,10 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     ui.bLbl.textContent = S.cur === S.today ? 'bookings today' : 'bookings · ' + dmy(S.cur || S.today);
     // the same statuses as the AFMS tab: New Order · Completed (today only: the lane list is today's)
     var today = S.cur === S.today;
-    var info = {}; bk.forEach(function (b) { info[b.veh] = today ? stOf(b.veh, { bk: b }) : (bClass(b.order) === 'b-ok' ? { key: 'comp', st: isStaff() ? 'DONE' : 'Done', cls: 's-done', sub: '' } : { key: 'new', st: 'New Order', cls: 's-new', sub: '' }); });
+    var info = {}; bk.forEach(function (b) { info[b.veh] = today ? stOf(b.veh, { bk: b }) : bIssue(b.order) ? { key: 'issue', st: String(b.order).replace(/\s+/g, ''), cls: 's-issue', sub: '' } : (bClass(b.order) === 'b-ok' ? { key: 'comp', st: isStaff() ? 'DONE' : 'Done', cls: 's-done', sub: '' } : { key: 'new', st: 'New Order', cls: 's-new', sub: '' }); });
     var nKey = function (k) { return bk.filter(function (b) { return info[b.veh].key === k; }).length; };
-    var cards = [['new', 'New Order'], ['comp', 'Completed']];
-    if (['new', 'comp'].indexOf(S.bfilter) < 0) S.bfilter = '';
+    var cards = [['new', 'New Order'], ['issue', 'Issue'], ['comp', 'Completed']];
+    if (['new', 'issue', 'comp'].indexOf(S.bfilter) < 0) S.bfilter = '';
     ui.bTiles.style.gridTemplateColumns = 'repeat(' + cards.length + ', minmax(0, 1fr))';
     ui.bTiles.textContent = '';
     cards.forEach(function (c2) {
@@ -690,6 +718,8 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       t.onclick = function () { S.bfilter = S.bfilter === c2[0] ? '' : c2[0]; renderBookings(); };
       ui.bTiles.appendChild(t);
     });
+    var cm = clsMap();
+    grpChips(ui.bChips, bk.map(function (b) { var x = cm[b.veh] || {}; return grpOf(x.cls || b.cls, x.cat); }));
     // list
     ui.bList.textContent = '';
     if (!d) { for (var i = 0; i < 6; i++) ui.bList.appendChild(el('div', 'sk')); return; }
@@ -700,7 +730,7 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       var inf = info[b.veh];
       if (S.bfilter && inf.key !== S.bfilter) return;
       shown++;
-      var e = el('div', 'row plain');
+      var e = el('div', 'row plain' + (inf.key === 'issue' ? ' isrow' : ''));
       e.innerHTML = '<span class="n"></span><span class="v"><span class="mono"></span><small class="show"></small></span><span class="pill"></span>';
       e.querySelector('.n').textContent = n;
       e.querySelector('.mono').textContent = b.veh;
@@ -759,21 +789,15 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
     var val = { PASS: c.pass, FAIL: c.fail, DONE: c.done, HOLD: c.hold, PEND: c.pending, ERR: c.error || 0 };
     Object.keys(ui.tiles).forEach(function (k) { ui.tiles[k].n.textContent = val[k]; ui.tiles[k].b.classList.toggle('on', S.filter === k); });
     var rows = (d && d.rows) || [], unp = (d && d.unp) || [];
-    ui.clsChips.textContent = '';
-    ['3W', 'LCV', 'MCV', 'HCV'].forEach(function (k) {
-      var n = rows.filter(function (r) { return r.cls === k; }).length;
-      if (!n) return;
-      var ch = el('span', 'clschip vi-' + k);
-      ch.innerHTML = VICON[k];
-      ch.appendChild(document.createTextNode(k + ' ' + n));
-      ui.clsChips.appendChild(ch);
-    });
+    var cm = clsMap();
+    grpChips(ui.clsChips, rows.map(function (r) { var x = cm[r.veh] || {}; return grpOf(r.cls || x.cls, x.cat); }));
     // list
     var f = S.filter, vis;
     if (f === 'UNP') vis = unp.map(function (u) { return { n: '–', veh: u.veh, kind: 'UNP', st: '', sub: (u.why || 'UnProcessed') + ' · ' + (u.sent ? 'Sent to Backend' : 'Booking Summary'), unp: true }; });
     else vis = rows.filter(function (r) { return f === 'all' || (f === 'PASS' && r.kind === 'PASS') || (f === 'FAIL' && r.kind === 'FAIL') || (f === 'HOLD' && (r.kind === 'HOLD' || r.kind === 'ISSUE')) || (f === 'PEND' && isPend(r)) || (f === 'DONE' && r.kind === 'DONE') || (f === 'ERR' && r.kind === 'ERROR'); });
     vis = sortRows(vis);
     ui.sortBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"></path></svg>' + SORTS[S.sort];
+    ui.sortBtn.setAttribute('aria-label', 'Sort: ' + SORTS[S.sort] + '. Tap to change');
     if (!d) return;
     var seen = new Set(), prev = null;
     vis.forEach(function (r) {
@@ -827,19 +851,11 @@ html.dark .pill.a-notreported{background:#33240a;color:#fcd34d}html.dark .pill.a
       return rowTime(b) - rowTime(a) || b.n - a.n;
     });
   }
-  function openSort() {
-    var bg = el('div', 'sheetbg'), sh = el('div', 'sheet');
-    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Sort');
-    sh.appendChild(el('div', 'grab')); sh.appendChild(el('b', null, 'Sort'));
-    var close = function () { bg.remove(); sh.remove(); };
-    Object.keys(SORTS).forEach(function (k) {
-      var b = el('button', S.sort === k ? 'on' : ''); b.innerHTML = '<span></span><span>' + (S.sort === k ? '✓' : '') + '</span>';
-      b.firstChild.textContent = SORTS[k];
-      b.onclick = function () { S.sort = k; localStorage.setItem('atsLive.sort', k); close(); renderHome(); };
-      sh.appendChild(b);
-    });
-    bg.onclick = close;
-    document.body.appendChild(bg); document.body.appendChild(sh);
+  function nextSort() {   // tap = next order: New -> Old, Old -> New, Issue / Pending first
+    var ks = Object.keys(SORTS);
+    S.sort = ks[(ks.indexOf(S.sort) + 1) % ks.length];
+    try { localStorage.setItem('atsLive.sort', S.sort); } catch (e) { /* private mode */ }
+    renderHome();
   }
   function renderStatus() {
     var d = S.data;
